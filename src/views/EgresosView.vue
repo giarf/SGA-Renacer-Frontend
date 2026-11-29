@@ -513,7 +513,7 @@ onMounted(async () => {
 
         <div class="form-shell">
             <div class="form-shell-header flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-                <h3 class="text-base font-semibold text-[var(--text-primary)]">{{ tituloFormulario }}</h3>
+                <h3 class="form-shell-title">{{ tituloFormulario }}</h3>
                 <div class="flex flex-wrap items-center gap-3">
                     <InlineDateControl v-model="form.fecha" />
                     <button

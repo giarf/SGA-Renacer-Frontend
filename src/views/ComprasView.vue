@@ -376,8 +376,8 @@ onBeforeUnmount(clearBoletaPreview);
         </div>
 
         <form @submit.prevent="submitCompra" class="form-shell">
-            <div class="form-shell-header flex items-center justify-between gap-3 border-b px-5 py-3">
-                <h3 class="text-base font-semibold text-[var(--text-primary)]">Nueva compra</h3>
+            <div class="form-shell-header flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
+                <h3 class="form-shell-title">Nueva compra</h3>
                 <InlineDateControl v-model="fecha" />
             </div>
             <div class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">

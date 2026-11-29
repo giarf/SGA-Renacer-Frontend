@@ -431,6 +431,23 @@ button {
     border-color: var(--card-border);
 }
 
+.form-shell-header {
+    background: color-mix(in srgb, var(--accent-color) 5%, var(--bg-card));
+    border-radius: 1rem 1rem 0 0;
+}
+
+.form-shell-title {
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+.form-shell .form-actions .btn-primary {
+    min-height: 2.75rem;
+    border-radius: 0.625rem;
+}
+
 /* Secciones dentro de una tarjeta: separadas por una línea, sin cuadro propio. */
 .form-panel {
     padding-top: 1.1rem;
@@ -452,11 +469,9 @@ button {
 
 .form-section-title {
     margin-bottom: 0.85rem;
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    color: var(--text-primary);
 }
 
 /* Barra superior de una vista: acciones y fecha, sin tarjeta. */

@@ -166,12 +166,13 @@ onMounted(async () => {
             {{ message.text }}
         </div>
         <div class="form-shell">
-            <div class="form-shell-header flex items-center justify-between gap-3 border-b px-5 py-3">
-                <h3 class="text-base font-semibold text-[var(--text-primary)]">Donación pecuniaria</h3>
+            <div class="form-shell-header flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
+                <h3 class="form-shell-title">Donación pecuniaria</h3>
                 <InlineDateControl v-model="donationForm.fecha" />
             </div>
 
             <form @submit.prevent="submitDonacion" :aria-busy="submitting" class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
+                <h4 class="form-section-title !mb-0 md:col-span-2">Personas asociadas</h4>
                 <EntidadSelector
                     v-model="selectedEntidad"
                     class="md:col-span-2"
@@ -202,6 +203,7 @@ onMounted(async () => {
                     placeholder="Buscar gestor por nombre o RUT..."
                 />
 
+                <h4 class="form-section-title !mb-0 border-t border-[var(--card-border)] pt-4 md:col-span-2">Datos del aporte</h4>
                 <div class="form-field">
                     <label for="donacion-monto">
                         Monto <span class="form-required" aria-hidden="true">*</span>
