@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { AlertTriangle, ArrowRight, Ban, CheckCircle2, CircleSlash, Loader2, Pencil, Plus, ShieldAlert, Trash2, XCircle } from 'lucide-vue-next';
-import type { Confirmacion, TipoAccion } from '../ai/aiActions';
+import type { Confirmacion, TipoAccion } from '../ai/aiCambios';
 
 const props = defineProps<{ c: Confirmacion }>();
 const emit = defineEmits<{ decidir: [aprobado: boolean] }>();

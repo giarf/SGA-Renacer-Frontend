@@ -1,4 +1,4 @@
-import type { Confirmacion } from './aiActions';
+import type { Confirmacion } from './aiCambios';
 import type { MensajeChat, Visualizacion } from './aiAgent';
 
 // Los chats del Dashboard AI se guardan en el navegador de cada administrador.
@@ -8,9 +8,13 @@ export type Bloque =
     | { tipo: 'viz'; v: Visualizacion }
     | { tipo: 'confirmacion'; c: Confirmacion };
 
+// Lo que se guarda de cada adjunto (el contenido no: es pesado y sólo sirve mientras la página está abierta).
+export interface AdjuntoTurno { nombre: string; tipo: string; bytes: number }
+
 export interface Turno {
     id: string;
     pregunta: string;
+    adjuntos?: AdjuntoTurno[];
     pasos: string[];
     bloques: Bloque[];
     estado: 'trabajando' | 'listo' | 'error';
@@ -56,8 +60,14 @@ export const cargarChats = (): Chat[] => {
     }
 };
 
+// Las imágenes y PDF enviados al modelo se reemplazan por una nota al guardar, para no llenar el almacenamiento.
+const sinArchivos = (historial: MensajeChat[]): MensajeChat[] => historial.map(m => Array.isArray(m.content)
+    ? { ...m, content: m.content.map(p => p.type === 'text' ? p : { type: 'text' as const, text: `[${p.type === 'image_url' ? 'Imagen' : 'Archivo'} adjunto; ya no está disponible.]` }) }
+    : m);
+
 const compactar = (chat: Chat): Chat => ({
     ...chat,
+    historial: sinArchivos(chat.historial),
     turnos: chat.turnos.map(t => ({
         ...t,
         bloques: t.bloques.map(b => (b.tipo === 'viz' ? { ...b, v: { ...b.v, resultado: { ...b.v.resultado, filas: b.v.resultado.filas.slice(0, MAX_FILAS_GUARDADAS) } } } : b))

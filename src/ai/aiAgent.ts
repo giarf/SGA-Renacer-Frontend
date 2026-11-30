@@ -1,7 +1,9 @@
-import { apiService } from '../api/apiService';
-import { buscarCoherente } from '../components/EntidadSelector.vue';
-import { NOMBRES_ACCIONES, catalogoAccionesPrompt, construirVista, ejecutarOperacion, validarOperaciones, type Confirmacion, type OperacionPropuesta } from './aiActions';
+import { authService, getUserGroups } from '../auth/authService';
+import { ADMIN_GROUPS } from '../auth/permissions';
+import { partesParaModelo, type Adjunto, type ParteAdjunto } from './adjuntos';
+import { construirVista, ejecutarCambio, limpiarCacheCambios, validarCambios, type CambioPropuesto, type Confirmacion } from './aiCambios';
 import type { AiSettings } from './aiSettings';
+import { herramientasMcp, llamarMcp } from './mcpCliente';
 import { DATASETS, buscarDataset, cargarDataset, limpiarCacheDatasets } from './datasets';
 import { ejecutarConsulta, normalizarTexto, type Consulta, type Fila, type ResultadoConsulta } from './queryEngine';
 
@@ -20,9 +22,11 @@ export interface Visualizacion {
     resultado: ResultadoConsulta;
 }
 
+export type ParteMensaje = ParteAdjunto;
+
 export interface MensajeChat {
     role: 'system' | 'user' | 'assistant' | 'tool';
-    content: string | null;
+    content: string | ParteMensaje[] | null;
     tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[];
     tool_call_id?: string;
 }
@@ -32,11 +36,13 @@ export interface CallbacksAgente {
     onVisualizacion: (visualizacion: Visualizacion) => void;
     onTexto: (markdown: string) => void;
     // Muestra la tarjeta de confirmación. Resuelve con la confirmación (la instancia que la UI
-    // observa, para reflejar los resultados) sólo si el administrador aprueba; si no, null.
+    // observa, para reflejar los resultados) sólo si el usuario aprueba; si no, null.
     onConfirmacion: (confirmacion: Confirmacion) => Promise<Confirmacion | null>;
+    // Archivo adjunto en este chat, por nombre, para subirlo al SGA.
+    adjunto: (nombre: string) => Adjunto | undefined;
 }
 
-const MAX_ITERACIONES = 14;
+const MAX_ITERACIONES = 24;
 const CAMPOS_SIN_EJEMPLOS = new Set(['nombre', 'beneficiario', 'padrino', 'destino', 'jefeHogar', 'descripcion', 'llegada', 'id', 'personaId', 'beneficiarioId']);
 
 const esquemaConsulta = {
@@ -89,42 +95,36 @@ const esquemaConsulta = {
     required: ['dataset']
 };
 
-const HERRAMIENTAS = [
+// Herramientas que se ejecutan en el navegador: análisis sobre los datasets y la propuesta de cambios.
+// El resto (consultar_api, listar_operaciones, quien_soy, campañas) viene del servidor MCP del backend.
+const HERRAMIENTAS_LOCALES = [
     {
         type: 'function',
         function: {
-            name: 'buscar',
-            description: 'Busca registros para obtener sus IDs antes de proponer acciones: personas/instituciones por nombre o RUT, ítems de catálogo, etiquetas, cuentas, familias; o el detalle de un evento/campaña (columnas con su ID, asistentes o participantes).',
-            parameters: {
-                type: 'object',
-                properties: {
-                    tipo: { type: 'string', enum: ['entidades', 'personas', 'instituciones', 'catalogo', 'etiquetas', 'cuentas', 'familias', 'detalle_evento', 'detalle_campana'] },
-                    texto: { type: 'string', description: 'Texto a buscar (mínimo 2 caracteres para entidades)' },
-                    id: { type: 'number', description: 'ID del evento o campaña para los detalles' }
-                },
-                required: ['tipo']
-            }
-        }
-    },
-    {
-        type: 'function',
-        function: {
-            name: 'proponer_acciones',
-            description: 'Propone una o varias acciones de escritura (crear, modificar, eliminar). El administrador verá una vista previa y debe confirmarlas; devuelve si las aprobó y el resultado de cada una. Agrupa en una sola llamada todas las acciones de una misma tarea.',
+            name: 'proponer_cambios',
+            description: 'Propone uno o varios cambios en el SGA (crear, modificar, anular, eliminar, subir archivos). Cada cambio es una llamada a la API como en listar_operaciones. El usuario ve una vista previa y debe confirmarlos; devuelve si los aprobó y el resultado de cada uno. Agrupa en una sola llamada todos los cambios de una misma tarea (por ejemplo, todas las filas de una planilla).',
             parameters: {
                 type: 'object',
                 properties: {
                     resumen: { type: 'string', description: 'Una frase que explique qué se hará y por qué' },
-                    acciones: {
+                    cambios: {
                         type: 'array',
                         items: {
                             type: 'object',
-                            properties: { accion: { type: 'string', enum: NOMBRES_ACCIONES }, parametros: { type: 'object' } },
-                            required: ['accion', 'parametros']
+                            properties: {
+                                metodo: { type: 'string', enum: ['POST', 'PUT', 'PATCH', 'DELETE'] },
+                                ruta: { type: 'string', description: 'Ruta concreta, p. ej. /api/personas/12' },
+                                cuerpo: { type: 'object', description: 'Cuerpo JSON (en PUT basta con los campos que cambian)' },
+                                query: { type: 'object' },
+                                fusionar: { type: 'boolean', description: 'Solo PUT: false para enviar el cuerpo completo tal cual' },
+                                adjunto: { type: 'string', description: 'Nombre exacto de un archivo adjuntado en el chat, para subirlo (foto de persona, boleta)' },
+                                campoArchivo: { type: 'string', description: 'Campo del formulario para el archivo; por defecto foto o boleta según la ruta' }
+                            },
+                            required: ['metodo', 'ruta']
                         }
                     }
                 },
-                required: ['resumen', 'acciones']
+                required: ['resumen', 'cambios']
             }
         }
     },
@@ -166,8 +166,10 @@ const HERRAMIENTAS = [
     }
 ];
 
-const promptSistema = () => `Eres el asistente de datos y operaciones de la Fundación Familia Renacer dentro del sistema SGA. Respondes en español de Chile, claro y breve, a administradores que no son técnicos. Puedes analizar datos y también crear, modificar o eliminar registros.
-Hoy es ${new Date().toISOString().slice(0, 10)}.
+const esAdmin = () => getUserGroups().some(g => (ADMIN_GROUPS as readonly string[]).includes(g));
+
+const promptSistema = () => `Eres el asistente de datos y operaciones de la Fundación Familia Renacer dentro del sistema SGA. Respondes en español de Chile, claro y breve, a personas que no son técnicas. Puedes analizar datos y hacer en el SGA todo lo que la cuenta del usuario permite.
+Hoy es ${new Date().toISOString().slice(0, 10)}. Usuario: ${authService.displayName}, rol ${esAdmin() ? 'administrador (puede todo, incluido borrar, anular y administrar cuentas y usuarios)' : 'miembro (operación diaria; no puede borrar, anular, editar ingresos o egresos ni administrar cuentas o usuarios)'}.
 
 Datasets disponibles:
 ${DATASETS.map(d => `- ${d.nombre}: ${d.descripcion}\n  Campos: ${d.campos.map(c => `${c.nombre} (${c.tipo})`).join(', ')}`).join('\n')}
@@ -180,16 +182,23 @@ Cómo trabajar:
 5. Excluye egresos o ingresos con estado anulado salvo que pidan lo contrario.
 6. Responde en Markdown: negritas para cifras clave, listas cortas y tablas Markdown para listados pequeños (hasta ~15 filas). Para listados más largos usa mostrar con tipo tabla. Termina con 1 a 4 frases que resuman el hallazgo. No menciones las herramientas.
 
-Acciones de escritura (siempre mediante proponer_acciones; * = obligatorio):
-${catalogoAccionesPrompt()}
+Operar el SGA (la misma API que usa la web):
+- listar_operaciones dice qué se puede hacer, con un cuerpo de ejemplo y si la cuenta tiene permiso. Revísala antes de un cambio que no hayas hecho antes en este chat.
+- consultar_api lee cualquier dato (GET). Para buscar personas o instituciones por nombre o RUT usa /api/entidades con query q. Para campañas también tienes listar_campanas, ver_campana, resumen_campana y buscar_en_campanas.
+- Todo cambio va por proponer_cambios; el usuario lo confirma antes de que se ejecute. Si una operación requiere un permiso que la cuenta no tiene, no la propongas: explícalo.
 
-Reglas para acciones:
-- Nunca digas que algo se creó, modificó o eliminó si proponer_acciones no devolvió aprobado=true y ok=true para esa acción.
-- Usa buscar o consultar para obtener los IDs reales; nunca inventes IDs. Si hay varias coincidencias posibles, pregunta al usuario cuál es antes de proponer.
+Archivos adjuntos: el usuario puede adjuntar fotos, PDF, planillas o texto. Léelos con cuidado (boletas, listas escritas a mano, planillas de personas o donaciones).
+- Para cargar una planilla o lista: busca primero cada persona o ítem con consultar_api para no duplicar; muestra en una tabla qué vas a crear y qué ya existe, con los datos dudosos marcados; luego propone todos los cambios juntos.
+- Para guardar el archivo en el SGA (foto de una persona, boleta de una compra) usa adjunto con su nombre exacto en proponer_cambios; el archivo se envía al confirmar.
+- Si una imagen no se lee bien, dilo y pregunta en vez de adivinar.
+
+Reglas para cambios:
+- Nunca digas que algo se creó, modificó o eliminó si proponer_cambios no devolvió aprobado=true y ok=true para ese cambio.
+- Usa consultar_api para obtener los IDs reales; nunca inventes IDs. Si hay varias coincidencias posibles, pregunta cuál es antes de proponer.
 - Si falta un dato obligatorio que no puedes deducir, pregúntalo. Las fechas por defecto son hoy.
-- Para modificar, envía sólo los campos que cambian.
-- Si el usuario rechaza, no vuelvas a proponer lo mismo; pregunta qué quiere ajustar.
-- La gestión de usuarios y permisos (Authentik) no está disponible aquí.`;
+- Para el responsable interno de ingresos y egresos, busca a la persona del usuario actual (${authService.displayName}) con consultar_api.
+- Si el usuario rechaza, no vuelvas a proponer lo mismo; pregunta qué quiere ajustar.`;
+
 
 const ejemplosCampo = (filas: Fila[], campo: string) => {
     const conteo = new Map<string, number>();
@@ -252,12 +261,18 @@ const validarCampos = async (consulta: Consulta) => {
 
 export const ejecutarConsultaSegura = async (consulta: Consulta) => ejecutarConsulta(await validarCampos(consulta), consulta);
 
+const PASOS_MCP: Record<string, string> = {
+    quien_soy: 'Revisando tu cuenta', listar_operaciones: 'Revisando qué se puede hacer', listar_campanas: 'Buscando campañas',
+    ver_campana: 'Revisando la campaña', resumen_campana: 'Resumiendo la campaña', buscar_en_campanas: 'Buscando en campañas'
+};
+
 const textoPaso = (nombre: string, args: any) => {
     if (nombre === 'describir_dataset') return `Revisando ${String(args?.dataset ?? 'datos').replace(/_/g, ' ')}`;
     if (nombre === 'consultar') return `Calculando sobre ${String(args?.dataset ?? 'datos').replace(/_/g, ' ')}`;
-    if (nombre === 'buscar') return `Buscando ${String(args?.tipo ?? '').replace(/_/g, ' ')}${args?.texto ? ` «${args.texto}»` : ''}`;
-    if (nombre === 'proponer_acciones') return 'Esperando tu confirmación';
-    return `Dibujando «${args?.titulo ?? 'visualización'}»`;
+    if (nombre === 'consultar_api') return `Consultando ${String(args?.ruta ?? '').replace(/^\/api\//, '').split(/[/?]/)[0]?.replace(/-/g, ' ') || 'datos'}${args?.query?.q ? ` «${args.query.q}»` : ''}`;
+    if (nombre === 'proponer_cambios') return 'Esperando tu confirmación';
+    if (nombre === 'mostrar') return `Dibujando «${args?.titulo ?? 'visualización'}»`;
+    return PASOS_MCP[nombre] ?? 'Trabajando';
 };
 
 const elegirEjes = (resultado: ResultadoConsulta, x?: string, y?: string[]) => {
@@ -267,68 +282,43 @@ const elegirEjes = (resultado: ResultadoConsulta, x?: string, y?: string[]) => {
     return { x: ejeX, y: (ejeY.length ? ejeY : numericas.filter(c => c !== ejeX)).slice(0, 3) };
 };
 
-const coincide = (texto: unknown, busqueda?: string) => !busqueda || normalizarTexto(texto).includes(normalizarTexto(busqueda));
-
-const buscar = async (args: { tipo: string; texto?: string; id?: number }) => {
-    const { tipo, texto } = args;
-    if (tipo === 'entidades' || tipo === 'personas' || tipo === 'instituciones') {
-        if (!texto || texto.trim().length < 2) throw new Error('Indica al menos 2 caracteres para buscar.');
-        const filtro = tipo === 'personas' ? 'PersonaNatural' : tipo === 'instituciones' ? 'Institucion' : undefined;
-        // Misma búsqueda que los buscadores de la app.
-        const resultados = await buscarCoherente(texto.trim(), filtro);
-        return resultados.slice(0, 25).map(e => ({ id: e.id, nombre: e.nombreCompleto, tipo: e.tipoEntidad, comuna: e.comuna ?? null }));
-    }
-    if (tipo === 'catalogo') return (await apiService.getCatalogoItems()).filter(c => coincide(c.nombre, texto) || coincide(c.categoria, texto)).slice(0, 40).map(c => ({ id: c.id, nombre: c.nombre, categoria: c.categoria, unidad: c.unidadMedidaEstandar, stock: c.stockActual, precioReferencia: c.precioReferencia }));
-    if (tipo === 'etiquetas') return (await apiService.getEtiquetas()).filter(e => coincide(e.nombre, texto)).map(e => ({ id: e.id, nombre: e.nombre, descripcion: e.descripcion, activa: e.activa }));
-    if (tipo === 'cuentas') return (await apiService.getCuentas()).filter(c => coincide(c.nombre, texto)).map(c => ({ id: c.id, nombre: c.nombre, saldoActual: c.saldoActual }));
-    if (tipo === 'familias') return (await apiService.getFamilias()).filter(f => coincide(f.nombreFamilia, texto) || coincide(f.jefeHogarNombre, texto)).slice(0, 40).map(f => ({ id: f.id, nombre: f.nombreFamilia, jefeHogar: f.jefeHogarNombre, jefeHogarId: f.jefeHogarId }));
-    if (tipo === 'detalle_evento') {
-        if (!args.id) throw new Error('Indica el id del evento.');
-        const d = await apiService.getAsistencia(Number(args.id));
-        return { evento: d.evento, columnas: d.columnas, asistentes: d.asistentes.filter(a => coincide(a.nombreCompleto, texto)).slice(0, 300).map(a => ({ personaId: a.personaId, nombre: a.nombreCompleto })) };
-    }
-    if (tipo === 'detalle_campana') {
-        if (!args.id) throw new Error('Indica el id de la campaña.');
-        const d = await apiService.getCampana(Number(args.id));
-        return {
-            campana: d.campana,
-            columnas: d.columnas.map(c => ({ id: c.id, nombre: c.nombre, tipo: c.tipo })),
-            participantes: d.participantes.filter(p => coincide(p.beneficiario.nombreCompleto, texto) || coincide(p.padrino?.nombreCompleto, texto)).slice(0, 300).map(p => ({ beneficiarioId: p.beneficiario.id, beneficiario: p.beneficiario.nombreCompleto, padrinoId: p.padrino?.id ?? null, padrino: p.padrino?.nombreCompleto ?? null }))
-        };
-    }
-    throw new Error(`Tipo de búsqueda desconocido: ${tipo}`);
-};
-
-const proponerAcciones = async (args: { resumen?: string; acciones: OperacionPropuesta[] }, callbacks: CallbacksAgente) => {
-    validarOperaciones(args.acciones);
+const proponerCambios = async (args: { resumen?: string; cambios: CambioPropuesto[] }, callbacks: CallbacksAgente, signal: AbortSignal) => {
+    validarCambios(args.cambios);
+    const faltantes = args.cambios.filter(c => c.adjunto && !callbacks.adjunto(c.adjunto)).map(c => c.adjunto);
+    if (faltantes.length) throw new Error(`No hay archivos adjuntos con estos nombres: ${faltantes.join(', ')}.`);
     const confirmacion: Confirmacion = {
         id: crypto.randomUUID(),
         resumen: args.resumen ?? '',
-        operaciones: await Promise.all(args.acciones.map(construirVista)),
+        operaciones: await Promise.all(args.cambios.map(construirVista)),
         estado: 'pendiente'
     };
     const aprobada = await callbacks.onConfirmacion(confirmacion);
-    if (!aprobada) return { aprobado: false, mensaje: 'El administrador rechazó las acciones. No se realizó ningún cambio.' };
+    if (!aprobada) return { aprobado: false, mensaje: 'El usuario rechazó los cambios. No se realizó ninguno.' };
 
     const resultados = [];
-    for (const [i, op] of args.acciones.entries()) {
+    for (const [i, cambio] of args.cambios.entries()) {
         const vista = aprobada.operaciones[i]!;
         try {
-            vista.resultado = { ok: true, mensaje: await ejecutarOperacion(op) };
+            const { mensaje, respuesta } = await ejecutarCambio(cambio, nombre => callbacks.adjunto(nombre), signal);
+            vista.resultado = { ok: true, mensaje };
+            resultados.push({ cambio: `${cambio.metodo} ${cambio.ruta}`, ok: true, respuesta });
         } catch (error) {
             vista.resultado = { ok: false, mensaje: error instanceof Error ? error.message : String(error) };
+            resultados.push({ cambio: `${cambio.metodo} ${cambio.ruta}`, ...vista.resultado });
         }
-        resultados.push({ accion: op.accion, ...vista.resultado });
     }
     aprobada.estado = 'completada';
     limpiarCacheDatasets();
     return { aprobado: true, resultados };
 };
 
-const ejecutarHerramienta = async (nombre: string, args: any, callbacks: CallbacksAgente): Promise<unknown> => {
+// Las respuestas del MCP pueden ser largas (listados de la API); se recortan para no llenar el contexto.
+const MAX_RESULTADO = 40_000;
+const recortarResultado = (texto: string) => texto.length <= MAX_RESULTADO ? texto : `${texto.slice(0, MAX_RESULTADO)}\n[…recortado: usa buscar, campos o un limite menor]`;
+
+const ejecutarHerramienta = async (nombre: string, args: any, callbacks: CallbacksAgente, signal: AbortSignal): Promise<unknown> => {
     if (nombre === 'describir_dataset') return describirDataset(args.dataset);
-    if (nombre === 'buscar') return buscar(args);
-    if (nombre === 'proponer_acciones') return proponerAcciones(args, callbacks);
+    if (nombre === 'proponer_cambios') return proponerCambios(args, callbacks, signal);
 
     if (nombre === 'consultar') {
         const resultado = await ejecutarConsultaSegura(args as Consulta);
@@ -352,14 +342,25 @@ const ejecutarHerramienta = async (nombre: string, args: any, callbacks: Callbac
         return { ok: true, filas: resultado.total, vistaPrevia: resultado.filas.slice(0, 10) };
     }
 
-    throw new Error(`Herramienta desconocida: ${nombre}`);
+    // Las escrituras del MCP pasan siempre por proponer_cambios, para que el usuario las confirme.
+    if (nombre === 'modificar_api') throw new Error('Usa proponer_cambios para cualquier cambio.');
+    const r = await llamarMcp(nombre, args ?? {}, signal);
+    return r.error ? { error: r.texto } : recortarResultado(r.texto);
 };
 
-const llamarModelo = async (settings: AiSettings, mensajes: MensajeChat[], signal: AbortSignal) => {
+// Herramientas del MCP, sin las de escritura (que el chat usa vía proponer_cambios).
+const herramientasModelo = async () => {
+    const remotas = (await herramientasMcp())
+        .filter(h => h.annotations?.readOnlyHint !== false)
+        .map(h => ({ type: 'function', function: { name: h.name, description: h.description, parameters: h.inputSchema } }));
+    return [...HERRAMIENTAS_LOCALES, ...remotas];
+};
+
+const llamarModelo = async (settings: AiSettings, mensajes: MensajeChat[], tools: unknown[], signal: AbortSignal) => {
     const response = await fetch(`${settings.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.apiKey}` },
-        body: JSON.stringify({ model: settings.model, messages: mensajes, tools: HERRAMIENTAS, tool_choice: 'auto', temperature: 0.1 }),
+        body: JSON.stringify({ model: settings.model, messages: mensajes, tools, tool_choice: 'auto', temperature: 0.1 }),
         signal
     });
     const raw = await response.text();
@@ -368,6 +369,9 @@ const llamarModelo = async (settings: AiSettings, mensajes: MensajeChat[], signa
     if (!response.ok) {
         const detalle = data?.error?.message ?? data?.message ?? raw.slice(0, 200);
         if (response.status === 401) throw new Error('La API key no es válida o expiró. Revísala en Configurar IA.');
+        if (/image|vision|multimodal|file|content.*(type|part)/i.test(String(detalle)) && mensajes.some(m => Array.isArray(m.content))) {
+            throw new Error(`El modelo ${settings.model} no acepta este tipo de archivo (${detalle}). Prueba con un modelo que lea imágenes y PDF, como gpt-4.1-mini, o adjunta la planilla en Excel o CSV.`);
+        }
         throw new Error(`El proveedor de IA respondió ${response.status}: ${detalle || response.statusText}`);
     }
     const mensaje = data?.choices?.[0]?.message;
@@ -400,31 +404,36 @@ export const preguntar = async (
     settings: AiSettings,
     historial: MensajeChat[],
     pregunta: string,
+    adjuntos: Adjunto[],
     callbacks: CallbacksAgente,
     signal: AbortSignal
 ): Promise<string> => {
     conPromptActual(historial);
     repararHistorial(historial);
-    historial.push({ role: 'user', content: pregunta });
+    limpiarCacheCambios();
+    historial.push({ role: 'user', content: adjuntos.length ? [{ type: 'text', text: pregunta || 'Revisa los archivos adjuntos.' }, ...partesParaModelo(adjuntos)] : pregunta });
+    callbacks.onPaso('Conectando con el SGA');
+    const tools = await herramientasModelo();
 
     for (let iteracion = 0; iteracion < MAX_ITERACIONES; iteracion++) {
         callbacks.onPaso(iteracion === 0 ? 'Pensando' : 'Analizando resultados');
-        const mensaje = await llamarModelo(settings, historial, signal);
+        const mensaje = await llamarModelo(settings, historial, tools, signal);
         historial.push({ role: 'assistant', content: mensaje.content ?? null, ...(mensaje.tool_calls?.length ? { tool_calls: mensaje.tool_calls } : {}) });
 
-        if (!mensaje.tool_calls?.length) return mensaje.content?.trim() || 'Listo.';
-        if (mensaje.content?.trim()) callbacks.onTexto(mensaje.content.trim());
+        const texto = typeof mensaje.content === 'string' ? mensaje.content.trim() : '';
+        if (!mensaje.tool_calls?.length) return texto || 'Listo.';
+        if (texto) callbacks.onTexto(texto);
 
         for (const llamada of mensaje.tool_calls) {
             let resultado: unknown;
             try {
                 const args = JSON.parse(llamada.function.arguments || '{}');
                 callbacks.onPaso(textoPaso(llamada.function.name, args));
-                resultado = await ejecutarHerramienta(llamada.function.name, args, callbacks);
+                resultado = await ejecutarHerramienta(llamada.function.name, args, callbacks, signal);
             } catch (error) {
                 resultado = { error: error instanceof Error ? error.message : String(error) };
             }
-            historial.push({ role: 'tool', tool_call_id: llamada.id, content: JSON.stringify(resultado) });
+            historial.push({ role: 'tool', tool_call_id: llamada.id, content: typeof resultado === 'string' ? resultado : JSON.stringify(resultado) });
         }
     }
 

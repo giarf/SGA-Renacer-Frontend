@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { ArrowUp, KeyRound, Loader2, MessageSquare, PanelLeft, RefreshCw, ShieldCheck, Sparkles, SquarePen, Square, Trash2, X } from 'lucide-vue-next';
+import { ArrowUp, FileSpreadsheet, FileText, ImageIcon, KeyRound, Loader2, MessageSquare, PanelLeft, Paperclip, RefreshCw, ShieldCheck, Sparkles, SquarePen, Square, Trash2, Upload, X } from 'lucide-vue-next';
 import AiChart from '../components/AiChart.vue';
 import AiConfirmacion from '../components/AiConfirmacion.vue';
 import AiMarkdown from '../components/AiMarkdown.vue';
 import { nuevoHistorial, preguntar, type Visualizacion } from '../ai/aiAgent';
-import type { Confirmacion } from '../ai/aiActions';
+import type { Confirmacion } from '../ai/aiCambios';
 import { AI_PRESETS, borrarAiSettings, cargarAiSettings, guardarAiSettings, type AiSettings } from '../ai/aiSettings';
-import { cargarChats, guardarChats, nuevoChat, type Chat, type Turno } from '../ai/chatStore';
+import { cargarChats, guardarChats, nuevoChat, type AdjuntoTurno, type Chat, type Turno } from '../ai/chatStore';
+import { ACEPTA, MAX_ADJUNTOS, leerAdjunto, tamanoLegible, type Adjunto } from '../ai/adjuntos';
 import { limpiarCacheDatasets } from '../ai/datasets';
 
 const SUGERENCIAS = [
@@ -39,6 +40,72 @@ const hilo = ref<HTMLElement | null>(null);
 const textarea = ref<HTMLTextAreaElement | null>(null);
 const pendientes = new Map<string, (aprobado: boolean) => void>();
 let controlador: AbortController | null = null;
+
+// Adjuntos: los del mensaje que se está escribiendo y, por chat, todos los enviados (para subirlos al SGA).
+const adjuntosPendientes = ref<Adjunto[]>([]);
+const leyendoAdjuntos = ref(0);
+const errorAdjunto = ref('');
+const arrastrando = ref(false);
+const inputArchivo = ref<HTMLInputElement | null>(null);
+const adjuntosPorChat = new Map<string, Adjunto[]>();
+let profundidadArrastre = 0;
+
+const agregarArchivos = async (archivos: FileList | File[] | null | undefined) => {
+    const lista = Array.from(archivos ?? []);
+    if (!lista.length) return;
+    errorAdjunto.value = '';
+    const cupo = MAX_ADJUNTOS - adjuntosPendientes.value.length - leyendoAdjuntos.value;
+    if (lista.length > cupo) errorAdjunto.value = `Puedes adjuntar hasta ${MAX_ADJUNTOS} archivos por mensaje.`;
+    await Promise.all(lista.slice(0, Math.max(0, cupo)).map(async archivo => {
+        leyendoAdjuntos.value++;
+        try {
+            const adjunto = await leerAdjunto(archivo);
+            // Nombres únicos: el modelo se refiere al archivo por su nombre.
+            const usados = new Set([...adjuntosPendientes.value, ...(adjuntosPorChat.get(chatActivoId.value ?? '') ?? [])].map(a => a.nombre));
+            let nombre = adjunto.nombre;
+            for (let n = 2; usados.has(nombre); n++) nombre = adjunto.nombre.replace(/(\.[^.]+)?$/, ` (${n})$1`);
+            adjuntosPendientes.value.push({ ...adjunto, nombre });
+        } catch (error) {
+            errorAdjunto.value = error instanceof Error ? error.message : 'No se pudo leer el archivo.';
+        } finally {
+            leyendoAdjuntos.value--;
+        }
+    }));
+};
+
+const quitarAdjunto = (id: string) => {
+    adjuntosPendientes.value = adjuntosPendientes.value.filter(a => a.id !== id);
+};
+
+const alElegirArchivos = (evento: Event) => {
+    const input = evento.target as HTMLInputElement;
+    agregarArchivos(input.files);
+    input.value = '';
+};
+
+const alPegar = (evento: ClipboardEvent) => {
+    const archivos = Array.from(evento.clipboardData?.files ?? []);
+    if (!archivos.length) return;
+    evento.preventDefault();
+    agregarArchivos(archivos);
+};
+
+const alEntrarArrastre = (evento: DragEvent) => {
+    if (!evento.dataTransfer?.types.includes('Files')) return;
+    profundidadArrastre++;
+    arrastrando.value = true;
+};
+const alSalirArrastre = () => {
+    profundidadArrastre = Math.max(0, profundidadArrastre - 1);
+    if (!profundidadArrastre) arrastrando.value = false;
+};
+const alSoltar = (evento: DragEvent) => {
+    profundidadArrastre = 0;
+    arrastrando.value = false;
+    agregarArchivos(evento.dataTransfer?.files);
+};
+
+const iconoAdjunto = (tipo: string) => (tipo === 'imagen' ? ImageIcon : tipo === 'planilla' ? FileSpreadsheet : FileText);
 
 let guardado: ReturnType<typeof setTimeout> | undefined;
 watch(chats, valor => {
@@ -95,6 +162,7 @@ const seleccionarChat = (id: string | null) => {
 
 const eliminarChat = (id: string) => {
     if (trabajandoEn.value === id) return;
+    adjuntosPorChat.delete(id);
     chats.value = chats.value.filter(c => c.id !== id);
     if (chatActivoId.value === id) chatActivoId.value = null;
     borrandoId.value = null;
@@ -112,7 +180,8 @@ const decidir = (confirmacion: Confirmacion, aprobado: boolean) => {
 
 const enviar = async (texto = pregunta.value) => {
     const consulta = texto.trim();
-    if (!consulta || trabajando.value) return;
+    const adjuntos = [...adjuntosPendientes.value];
+    if ((!consulta && !adjuntos.length) || trabajando.value || leyendoAdjuntos.value) return;
     if (!configurado.value) {
         abrirConfig();
         return;
@@ -124,14 +193,20 @@ const enviar = async (texto = pregunta.value) => {
         chat = chats.value[chats.value.length - 1]!;
         chatActivoId.value = chat.id;
     }
-    if (!chat.turnos.length) chat.titulo = consulta.length > 48 ? `${consulta.slice(0, 47)}…` : consulta;
+    const titulo = consulta || adjuntos.map(a => a.nombre).join(', ');
+    if (!chat.turnos.length) chat.titulo = titulo.length > 48 ? `${titulo.slice(0, 47)}…` : titulo;
     chat.actualizado = new Date().toISOString();
+    const delChat = adjuntosPorChat.get(chat.id) ?? [];
+    adjuntosPorChat.set(chat.id, [...delChat, ...adjuntos]);
 
     pregunta.value = '';
+    adjuntosPendientes.value = [];
+    errorAdjunto.value = '';
     await nextTick();
     ajustarAltura();
 
-    chat.turnos.push({ id: crypto.randomUUID(), pregunta: consulta, pasos: [], bloques: [], estado: 'trabajando' });
+    const resumenAdjuntos: AdjuntoTurno[] = adjuntos.map(a => ({ nombre: a.nombre, tipo: a.tipo, bytes: a.bytes }));
+    chat.turnos.push({ id: crypto.randomUUID(), pregunta: consulta, adjuntos: resumenAdjuntos.length ? resumenAdjuntos : undefined, pasos: [], bloques: [], estado: 'trabajando' });
     // Se toma desde el arreglo reactivo para que los cambios se reflejen en pantalla.
     const actual = chat.turnos[chat.turnos.length - 1]!;
     trabajandoEn.value = chat.id;
@@ -139,7 +214,9 @@ const enviar = async (texto = pregunta.value) => {
     desplazar();
 
     try {
-        const respuesta = await preguntar(settings.value, chat.historial, consulta, {
+        const chatId = chat.id;
+        const respuesta = await preguntar(settings.value, chat.historial, consulta, adjuntos, {
+            adjunto: nombre => adjuntosPorChat.get(chatId)?.find(a => a.nombre === nombre),
             onPaso: paso => { if (actual.pasos[actual.pasos.length - 1] !== paso) actual.pasos.push(paso); },
             onTexto: md => { actual.bloques.push({ tipo: 'texto', md }); desplazar(); },
             onVisualizacion: (v: Visualizacion) => { actual.bloques.push({ tipo: 'viz', v }); desplazar(); },
@@ -165,6 +242,7 @@ const enviar = async (texto = pregunta.value) => {
             : error instanceof TypeError
                 ? 'No se pudo conectar con el proveedor de IA. Revisa la URL base y que el proveedor permita llamadas desde el navegador (CORS).'
                 : error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+        if (adjuntos.length && !(error instanceof DOMException)) adjuntosPendientes.value = adjuntos.filter(a => !adjuntosPendientes.value.some(p => p.id === a.id));
         actual.bloques.push({ tipo: 'texto', md: mensaje, error: true });
     } finally {
         resolverPendientes(false);
@@ -251,7 +329,15 @@ onBeforeUnmount(() => {
         </aside>
         <div v-if="sidebarAbierta" class="scrim only-mobile" @click="sidebarAbierta = false" />
 
-        <div class="ai-page" :class="{ 'is-empty': !turnos.length }">
+        <div
+            class="ai-page"
+            :class="{ 'is-empty': !turnos.length }"
+            @dragenter.prevent="alEntrarArrastre"
+            @dragover.prevent
+            @dragleave="alSalirArrastre"
+            @drop.prevent="alSoltar"
+        >
+            <div v-if="arrastrando" class="drop-zone" aria-hidden="true"><Upload :size="28" /><p>Suelta aquí fotos, PDF o planillas</p></div>
             <div class="ai-toolbar">
                 <div class="toolbar-left">
                     <button type="button" class="btn-ghost small only-mobile" aria-label="Ver chats" @click="sidebarAbierta = true"><PanelLeft :size="16" /> Chats</button>
@@ -273,7 +359,10 @@ onBeforeUnmount(() => {
 
             <div v-else ref="hilo" class="thread">
                 <section v-for="t in turnos" :key="t.id" class="turn">
-                    <p class="question">{{ t.pregunta }}</p>
+                    <div v-if="t.adjuntos?.length" class="sent-files">
+                        <span v-for="a in t.adjuntos" :key="a.nombre" class="file-chip sent"><component :is="iconoAdjunto(a.tipo)" :size="14" />{{ a.nombre }}</span>
+                    </div>
+                    <p v-if="t.pregunta" class="question">{{ t.pregunta }}</p>
 
                     <template v-for="s in segmentos(t)" :key="s.key">
                         <div v-if="s.tipo === 'vizs'" class="viz-grid">
@@ -295,18 +384,32 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="composer-wrap">
+                <div v-if="adjuntosPendientes.length || leyendoAdjuntos || errorAdjunto" class="pending-files">
+                    <span v-for="a in adjuntosPendientes" :key="a.id" class="file-chip" :title="a.nota || a.nombre">
+                        <img v-if="a.vistaPrevia" :src="a.vistaPrevia" alt="" class="thumb" />
+                        <component :is="iconoAdjunto(a.tipo)" v-else :size="15" />
+                        <span class="file-name">{{ a.nombre }}</span>
+                        <span class="file-size">{{ tamanoLegible(a.bytes) }}</span>
+                        <button type="button" class="file-remove" :aria-label="`Quitar ${a.nombre}`" @click="quitarAdjunto(a.id)"><X :size="13" /></button>
+                    </span>
+                    <span v-if="leyendoAdjuntos" class="file-chip"><Loader2 :size="14" class="animate-spin" />Leyendo…</span>
+                    <p v-if="errorAdjunto" class="file-error">{{ errorAdjunto }}</p>
+                </div>
                 <form class="composer" @submit.prevent="enviar()">
+                    <input ref="inputArchivo" type="file" multiple :accept="ACEPTA" class="sr-only" tabindex="-1" @change="alElegirArchivos" />
+                    <button type="button" class="attach" :disabled="trabajando" title="Adjuntar fotos, PDF o planillas" aria-label="Adjuntar archivos" @click="inputArchivo?.click()"><Paperclip :size="18" /></button>
                     <textarea
                         ref="textarea"
                         v-model="pregunta"
                         rows="1"
-                        :placeholder="configurado ? 'Pregunta o pide un cambio: «agrega a Ana Pérez al evento Fiestas Patrias»' : 'Configura tu API key para comenzar'"
+                        :placeholder="configurado ? 'Pregunta, pide un cambio o adjunta una foto o planilla' : 'Configura tu API key para comenzar'"
                         aria-label="Mensaje para el Dashboard AI"
                         @input="ajustarAltura"
                         @keydown="alTeclear"
+                        @paste="alPegar"
                     />
                     <button v-if="trabajando" type="button" class="send stop" aria-label="Detener" @click="detener"><Square :size="14" /></button>
-                    <button v-else type="submit" class="send" :disabled="!pregunta.trim()" aria-label="Enviar"><ArrowUp :size="18" /></button>
+                    <button v-else type="submit" class="send" :disabled="(!pregunta.trim() && !adjuntosPendientes.length) || leyendoAdjuntos > 0" aria-label="Enviar"><ArrowUp :size="18" /></button>
                 </form>
                 <div v-if="!turnos.length" class="chips">
                     <button v-for="s in SUGERENCIAS" :key="s" type="button" class="chip" @click="enviar(s)">{{ s }}</button>
@@ -320,7 +423,7 @@ onBeforeUnmount(() => {
                     <div><p class="eyebrow">Dashboard AI</p><h2>Conectar proveedor de IA</h2></div>
                     <button type="button" class="icon-close" aria-label="Cerrar" @click="mostrarConfig = false"><X :size="18" /></button>
                 </header>
-                <p class="muted">Funciona con cualquier API compatible con OpenAI. La key se guarda sólo en este navegador y se envía directamente al proveedor, nunca al servidor de Renacer.</p>
+                <p class="muted">Funciona con cualquier API compatible con OpenAI. La key se guarda sólo en este navegador y se envía directamente al proveedor, nunca al servidor de Renacer. Para leer fotos y PDF usa un modelo con visión (por ejemplo gpt-4.1-mini).</p>
                 <div class="presets">
                     <button v-for="p in AI_PRESETS" :key="p.nombre" type="button" class="chip" :class="{ active: borrador.baseUrl === p.baseUrl }" @click="aplicarPreset(p)">{{ p.nombre }}</button>
                 </div>
@@ -450,6 +553,31 @@ onBeforeUnmount(() => {
 .send:hover:not(:disabled) { background: var(--accent-color-hover); transform: translateY(-1px); }
 .send:disabled { opacity: 0.35; cursor: not-allowed; }
 .send.stop { background: var(--text-primary); color: var(--bg-card); }
+
+.attach { width: 2.5rem; height: 2.5rem; flex-shrink: 0; margin-left: -0.6rem; border-radius: 999px; display: grid; place-items: center; color: var(--text-muted); transition: background 0.15s ease, color 0.15s ease; }
+.attach:hover:not(:disabled) { background: var(--surface-muted); color: var(--accent-color); }
+.attach:disabled { opacity: 0.4; cursor: not-allowed; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.pending-files, .sent-files { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.sent-files { justify-content: flex-end; margin-bottom: 0; }
+.file-chip {
+    display: inline-flex; align-items: center; gap: 0.4rem; max-width: 280px; padding: 0.3rem 0.4rem 0.3rem 0.55rem; border-radius: 0.8rem; font-size: 0.8rem;
+    background: var(--bg-card); border: 1px solid var(--card-border); color: var(--text-primary); animation: fade 0.2s ease both;
+}
+.file-chip.sent { padding-right: 0.7rem; background: var(--accent-color-muted); border-color: color-mix(in srgb, var(--accent-color) 30%, transparent); color: var(--accent-color); }
+.thumb { width: 1.9rem; height: 1.9rem; object-fit: cover; border-radius: 0.45rem; }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.file-size { color: var(--text-muted); font-size: 0.72rem; white-space: nowrap; }
+.file-remove { padding: 0.2rem; border-radius: 999px; color: var(--text-muted); }
+.file-remove:hover { background: var(--surface-muted); color: #d03b3b; }
+.file-error { width: 100%; font-size: 0.8rem; color: #b42318; }
+
+.drop-zone {
+    position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; pointer-events: none;
+    border: 2px dashed var(--accent-color); border-radius: 1.5rem; color: var(--accent-color); font-weight: 600;
+    background: color-mix(in srgb, var(--bg-base) 85%, var(--accent-color));
+}
 
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
 .chip { font-size: 0.83rem; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--card-border); background: var(--bg-card); color: var(--text-primary); transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease; }

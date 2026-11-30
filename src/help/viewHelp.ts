@@ -191,11 +191,12 @@ export const viewHelp: Record<string, ViewHelp> = {
     },
     dashboardAi: {
         title: 'Dashboard AI',
-        intro: 'Pregunta en lenguaje normal. La IA consulta asistencia, campañas, ingresos, egresos, inventario y personas, y responde con cifras, tablas y gráficos.',
+        intro: 'Pregunta en lenguaje normal. La IA consulta asistencia, campañas, ingresos, egresos, inventario y personas, responde con cifras, tablas y gráficos, y puede hacer en el SGA todo lo que tu cuenta permite.',
         tips: [
-            'Puede crear o modificar registros, pero siempre te pide confirmación antes.',
-            'Las consultas se calculan en tu navegador. Al proveedor de IA nunca se envían RUT, teléfonos, correos ni direcciones.',
-            'Los chats se guardan sólo en este navegador.'
+            'Puede crear, modificar o borrar registros con tus mismos permisos, pero siempre te pide confirmación antes.',
+            'Adjunta fotos, PDF o planillas (botón del clip, arrastrar o pegar): por ejemplo una boleta para registrar una compra o una planilla de personas para cargarlas.',
+            'Los gráficos se calculan en tu navegador. Para operar, la IA consulta la API con tu sesión, así que puede ver los datos de las fichas que necesite.',
+            'Los chats se guardan sólo en este navegador; los archivos adjuntos, sólo mientras la página esté abierta.'
         ]
     }
 };
