@@ -4,6 +4,8 @@ import { Ban, PackageCheck, RefreshCw } from 'lucide-vue-next';
 import type { CatalogoItem, EntidadResumen, SolicitudItemPayload, SolicitudRegistrada } from '../types';
 import { apiService } from '../api/apiService';
 import ModalEntregaSolicitud from './ModalEntregaSolicitud.vue';
+import TablaHerramientas from './TablaHerramientas.vue';
+import { matchesSearch } from '../utils/search';
 
 type Filtro = 'Pendiente' | 'Entregada' | 'Cancelada' | 'todas';
 
@@ -49,9 +51,16 @@ const cargar = async () => {
     }
 };
 
-const visibles = computed(() =>
-    filtro.value === 'todas' ? solicitudes.value : solicitudes.value.filter(s => (s.estado || 'Pendiente') === filtro.value)
-);
+const busqueda = ref('');
+const tabla = ref<HTMLTableElement | null>(null);
+const visibles = computed(() => solicitudes.value.filter(s =>
+    (filtro.value === 'todas' || (s.estado || 'Pendiente') === filtro.value)
+    && matchesSearch(busqueda.value, `#${s.id}`, s.programa, nombreSolicitante(s), ...s.items.map(nombreItem))
+));
+const detalleImpresion = computed(() => [
+    `${visibles.value.length} de ${solicitudes.value.length} solicitudes`,
+    filtro.value !== 'todas' && `Estado: ${filtros.find(f => f.valor === filtro.value)?.texto.toLowerCase()}`
+].filter(Boolean).join(' · '));
 const conteo = (valor: Filtro) =>
     valor === 'todas' ? solicitudes.value.length : solicitudes.value.filter(s => (s.estado || 'Pendiente') === valor).length;
 
@@ -103,36 +112,38 @@ onMounted(cargar);
 
 <template>
     <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-1" role="tablist">
-                <button
-                    v-for="opcion in filtros"
-                    :key="opcion.valor"
-                    type="button"
-                    role="tab"
-                    :aria-selected="filtro === opcion.valor"
-                    class="rounded-full border px-3 py-1.5 text-sm"
-                    :class="filtro === opcion.valor ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white' : 'border-[var(--card-border)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'"
-                    @click="filtro = opcion.valor"
-                >
-                    {{ opcion.texto }} <span class="opacity-75">{{ conteo(opcion.valor) }}</span>
-                </button>
-            </div>
-            <button type="button" class="btn-secondary h-9 px-3 text-sm" :disabled="cargando" @click="cargar">
-                <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': cargando }" /> Actualizar
-            </button>
-        </div>
-
         <div v-if="aviso" class="message-banner message-success">{{ aviso }}</div>
         <div v-if="error" class="message-banner message-error">{{ error }}</div>
 
-        <p v-if="!cargando && visibles.length === 0" class="rounded-xl border border-dashed border-[var(--card-border)] px-4 py-8 text-center text-sm text-[var(--text-muted)]">
-            No hay solicitudes {{ filtro === 'todas' ? '' : filtros.find(f => f.valor === filtro)?.texto.toLowerCase() }}.
+        <section class="grid-shell">
+        <TablaHerramientas
+            v-model:busqueda="busqueda"
+            :tabla="tabla"
+            titulo="Solicitudes"
+            :detalle="detalleImpresion"
+            :filtros-activos="filtro === 'todas' ? 0 : 1"
+            placeholder="Buscar programa, persona o ítem…"
+            @limpiar="filtro = 'todas'"
+        >
+            <template #filtros>
+                <div class="filter-fields">
+                    <label>Estado
+                        <select v-model="filtro">
+                            <option v-for="opcion in filtros" :key="opcion.valor" :value="opcion.valor">{{ opcion.texto }} ({{ conteo(opcion.valor) }})</option>
+                        </select>
+                    </label>
+                </div>
+            </template>
+            <button type="button" class="tool" :disabled="cargando" aria-label="Actualizar solicitudes" title="Actualizar" @click="cargar"><RefreshCw :size="14" :class="{ 'animate-spin': cargando }" /></button>
+        </TablaHerramientas>
+
+        <p v-if="!cargando && visibles.length === 0" class="px-4 py-8 text-center text-sm text-[var(--text-muted)]">
+            No hay solicitudes {{ filtro === 'todas' ? '' : filtros.find(f => f.valor === filtro)?.texto.toLowerCase() }}{{ busqueda.trim() ? ' que coincidan con la búsqueda' : '' }}.
         </p>
 
-        <div v-if="visibles.length" class="list-scroll rounded-lg border border-[var(--card-border)]" tabindex="0" role="region" aria-label="Listado de solicitudes">
-            <table class="list-table list-pin-first">
-                <thead><tr><th scope="col">Solicitud</th><th scope="col">Estado</th><th scope="col">Ítems</th><th scope="col" class="text-right">Acciones</th></tr></thead>
+        <div v-if="visibles.length" class="list-scroll" tabindex="0" role="region" aria-label="Listado de solicitudes">
+            <table ref="tabla" class="list-table list-pin-first">
+                <thead><tr><th scope="col">Solicitud</th><th scope="col">Estado</th><th scope="col">Ítems</th><th scope="col" class="text-right no-print">Acciones</th></tr></thead>
                 <tbody>
                 <tr v-for="s in visibles" :key="s.id">
                 <td class="min-w-40 align-top">
@@ -171,6 +182,8 @@ onMounted(cargar);
                 </tbody>
             </table>
         </div>
+        <footer class="grid-footer">{{ visibles.length }} de {{ solicitudes.length }} solicitudes</footer>
+        </section>
 
         <ModalEntregaSolicitud
             v-if="entregando"

@@ -11,6 +11,7 @@ import InlineDateControl from '../components/InlineDateControl.vue';
 import EscanerCodigos from '../components/EscanerCodigos.vue';
 import { fusionarLinea } from '../utils/barcode';
 import CantidadStepper from '../components/CantidadStepper.vue';
+import BotonImprimirTabla from '../components/BotonImprimirTabla.vue';
 import { errorCantidad } from '../utils/cantidad';
 
 const today = new Date().toISOString().split('T')[0] ?? '';
@@ -54,6 +55,7 @@ type CompraDetalleLocal = {
 const showEscaner = ref(false);
 
 const detalles = ref<CompraDetalleLocal[]>([]);
+const tablaItems = ref<HTMLTableElement | null>(null);
 const submitting = ref(false);
 const message = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 const draftReady = ref(false);
@@ -539,15 +541,18 @@ onBeforeUnmount(clearBoletaPreview);
                     </button>
                 </div>
 
+                <div v-if="detalles.length > 0" class="flex justify-end">
+                    <BotonImprimirTabla :tabla="tablaItems" titulo="Ítems de compra" :detalle="`${detalles.length} ${detalles.length === 1 ? 'ítem' : 'ítems'} · Total ${currency.format(montoDetalles)}`" />
+                </div>
                 <div v-if="detalles.length > 0" class="flat-table list-scroll" tabindex="0" role="region" aria-label="Ítems de compra">
-                    <table class="list-table list-pin-first">
+                    <table ref="tablaItems" class="list-table list-pin-first">
                         <thead>
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Ítem</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cantidad</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Precio Unit.</th>
                                 <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Subtotal</th>
-                                <th class="px-4 py-2"></th>
+                                <th class="no-print px-4 py-2"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)]">

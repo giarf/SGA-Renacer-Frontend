@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, X } from 'lucide-vue-next';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, X } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
 import AsistenciaDialog from '../components/AsistenciaDialog.vue';
 import AgregarPersonaRapida from '../components/AgregarPersonaRapida.vue';
@@ -14,6 +14,7 @@ import { List, Star } from 'lucide-vue-next';
 import type { ColumnaCampana, OpcionCampana } from '../types';
 import { matchesSearch } from '../utils/search';
 import { whatsappUrl } from '../utils/whatsapp';
+import { imprimirTabla } from '../utils/imprimirTabla';
 import { CAMPOS_FICHA, campoDe, cumpleFiltros, datoFicha, describirFiltro, etiquetaOpcionFiltro, modoDe, opcionesLista, telefonoGestor, textoFicha, type FiltroCampana, type PersonaFicha } from '../utils/campanaFiltros';
 import type { Campana, CampoFicha, CrearCampana, DetalleCampana, EntidadResumen, EstadoCampana, ParticipanteCampana, TipoColumnaCampana, GuardarValorCampana, ValorAsistencia, ValorCampana } from '../types';
 
@@ -108,6 +109,14 @@ function filtrarSinPadrino() {
     if (!activo || activo.con) filtros.value = [...filtros.value, { id: String(++filtroSeq), tipo: 'padrino', con: false }];
 }
 const filtrosAbiertos = ref(false);
+const tablaCampana = ref<HTMLTableElement | null>(null);
+function imprimirCampana() {
+    if (!tablaCampana.value || !detalle.value) return;
+    const filtrosTexto = filtros.value.map(f => describirFiltro(f, detalle.value!.columnas));
+    if (filtro.value.trim()) filtrosTexto.push(`búsqueda "${filtro.value.trim()}"`);
+    const total = `${rows.value.length} de ${detalle.value.participantes.length} registros`;
+    imprimirTabla(tablaCampana.value, detalle.value.campana.nombre, [total, filtrosTexto.length && `Filtros: ${filtrosTexto.join(', ')}`].filter(Boolean).join(' · '));
+}
 /** Menú de opciones de una columna; se posiciona fijo para no quedar recortado por el scroll de la tabla. */
 const menuColumna = ref<number | null>(null);
 const menuPos = ref({ x: 0, y: 0 });
@@ -364,12 +373,13 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                         </div>
                         <button type="button" class="tool" :disabled="cerrada || working || loading" @click="open('columna')"><Columns3 :size="14" /> Agregar columna</button>
                         <button type="button" class="tool" :disabled="cerrada || working || loading" @click="open('persona')"><UserPlus :size="14" /> Agregar beneficiario</button>
+                        <button type="button" class="tool" :disabled="!rows.length" title="Imprime solo las filas visibles" @click="imprimirCampana"><Printer :size="14" /> Imprimir</button>
                     </div>
                     <label class="grid-search"><Search :size="14" /><input v-model="filtro" placeholder="Buscar…" aria-label="Buscar participante" /></label>
                 </div>
                 <p v-if="cerrada" class="closed-note">Campaña cerrada. Cambia su estado a activa para continuar el seguimiento.</p>
                 <div v-if="rows.length" class="table-scroll" @scroll="menuColumna = null">
-                    <table class="campaign-table">
+                    <table ref="tablaCampana" class="campaign-table">
                         <thead><tr>
                             <th class="beneficiary"><span class="head-label"><User :size="13" /> Beneficiario</span></th>
                             <th class="sponsor"><span class="head-label"><HandHeart :size="13" /> Padrino / madrina</span></th>
@@ -379,7 +389,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                                     <button type="button" class="icon-btn head-menu-btn" :aria-label="`Opciones de ${c.nombre}`" :aria-expanded="menuColumna === c.id" @click="abrirMenuColumna(c.id, $event)"><ChevronDown :size="13" /></button>
                                 </div>
                             </th>
-                            <th class="actions-col" aria-label="Acciones" />
+                            <th class="actions-col no-print" aria-label="Acciones" />
                         </tr></thead>
                         <tbody><tr v-for="p in rows" :key="p.id">
                             <td class="beneficiary"><span class="cell-name" :title="p.beneficiario.nombreCompleto">{{ p.beneficiario.nombreCompleto }}</span><a v-if="whatsappUrl(p.beneficiario.telefono)" :href="whatsappUrl(p.beneficiario.telefono)" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${p.beneficiario.nombreCompleto}`"><MessageCircle :size="12" /> {{ p.beneficiario.telefono }}</a></td>
@@ -505,19 +515,6 @@ h2 { font-size: 1.15rem; font-weight: 750; } h3 { font-weight: 700; }
 .state-cerrada { color: var(--text-muted); }
 
 /* ---- Grilla estilo hoja de cálculo ---- */
-.grid-shell { display: flex; flex-direction: column; border: 1px solid var(--card-border); border-radius: .5rem; background: var(--bg-card); overflow: hidden; }
-.grid-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem .5rem; border-bottom: 1px solid var(--card-border); flex-wrap: wrap; }
-.toolbar-group { display: flex; align-items: center; gap: .15rem; flex-wrap: wrap; }
-.tool { display: inline-flex; align-items: center; gap: .35rem; height: 28px; padding: 0 .55rem; border-radius: .35rem; font-size: .78rem; font-weight: 550; color: var(--text-primary); white-space: nowrap; }
-.tool:hover:not(:disabled) { background: var(--accent-color-muted); }
-.tool.active { background: var(--accent-color-muted); color: var(--accent-color); font-weight: 700; }
-.grid-search { display: flex; align-items: center; gap: .35rem; height: 28px; padding: 0 .5rem; border: 1px solid transparent; border-radius: .35rem; color: var(--text-muted); width: 15rem; max-width: 100%; }
-.grid-search:focus-within, .grid-search:hover { border-color: var(--input-border); background: var(--input-bg); }
-.grid-search input { border: 0; padding: 0; height: 100%; background: transparent; box-shadow: none; font-size: .8rem; min-width: 0; }
-.filter-anchor { position: relative; }
-.popover-backdrop { position: fixed; inset: 0; z-index: 20; }
-.filter-popover { position: absolute; top: calc(100% + 6px); left: 0; z-index: 21; width: min(560px, calc(100vw - 2rem)); padding: .75rem; border: 1px solid var(--card-border); border-radius: .5rem; background: var(--bg-card); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); }
-.popover-empty { font-size: .78rem; color: var(--text-muted); margin-bottom: .6rem; }
 .filter-list { display: grid; gap: .35rem; margin-bottom: .5rem; }
 .filter-list li { display: flex; align-items: center; gap: .5rem; font-size: .78rem; }
 .filter-desc { flex: 1; padding: .3rem .55rem; border: 1px solid var(--card-border); border-radius: .35rem; background: var(--bg-base); }
@@ -526,7 +523,6 @@ h2 { font-size: 1.15rem; font-weight: 750; } h3 { font-weight: 700; }
 .filter-builder select, .filter-builder input { width: auto; max-width: 100%; height: 30px; padding-block: 0; font-size: .78rem; }
 .filter-builder .add { color: var(--accent-color); }
 .range-input { width: 5.5rem !important; }
-.clear-filters { display: block; margin-top: .6rem; font-size: .72rem; color: var(--text-muted); text-decoration: underline; }
 .icon-btn { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: .3rem; color: var(--text-muted); }
 .icon-btn:hover:not(:disabled) { background: var(--accent-color-muted); color: var(--text-primary); }
 
@@ -561,7 +557,6 @@ th.beneficiary { z-index: 3; }
 .campaign-table :deep(.message-cell) { min-width: 260px; max-width: 320px; gap: .3rem; }
 .campaign-table :deep(.message-cell .preview) { max-height: 3.2em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 .campaign-table :deep(.message-cell .controls button) { padding: .2rem .5rem; }
-.grid-footer { padding: .35rem .75rem; font-size: .72rem; color: var(--text-muted); border-top: 1px solid var(--card-border); background: var(--bg-base); }
 .column-menu { position: fixed; z-index: 21; width: 220px; padding: .3rem; border: 1px solid var(--card-border); border-radius: .5rem; background: var(--bg-card); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); }
 .column-menu button { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .5rem; border-radius: .35rem; font-size: .78rem; text-align: left; }
 .column-menu button:hover:not(:disabled) { background: var(--accent-color-muted); }

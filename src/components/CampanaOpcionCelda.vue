@@ -29,7 +29,7 @@ async function select(event: Event) {
             <option value="">Sin estado</option>
             <option v-for="opcion in columna.opciones" :key="opcion.id" :value="opcion.id">{{ opcion.nombre }}</option>
         </select>
-        <div v-else class="rating" role="group" :aria-label="`${label}: ${rating === null ? 'sin calificar' : `${rating} de 5 estrellas`}`">
+        <div v-else class="rating" :data-print="rating === null ? '—' : `${rating}/5`" role="group" :aria-label="`${label}: ${rating === null ? 'sin calificar' : `${rating} de 5 estrellas`}`">
             <button type="button" :disabled="readonly || saving" :aria-pressed="rating === 0" aria-label="0 estrellas" title="0 estrellas" @click="save(0)">0</button>
             <button v-for="n in 5" :key="n" type="button" :disabled="readonly || saving" :aria-pressed="rating === n" :aria-label="n === 1 ? '1 estrella' : `${n} estrellas`" @click="save(n)"><Star :size="15" :class="{ filled: n <= (rating ?? 0) }" /></button>
             <button v-if="rating !== null && !readonly" type="button" :disabled="saving" aria-label="Quitar calificación" title="Quitar calificación" @click="save(null)"><X :size="13" /></button>

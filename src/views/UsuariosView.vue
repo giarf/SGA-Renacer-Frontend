@@ -6,6 +6,7 @@ import { authentikAdminService, type ManagedAuthentikUser } from '../api/authent
 import { apiService } from '../api/apiService';
 import type { EntidadResumen } from '../types';
 import EntidadSelector from '../components/EntidadSelector.vue';
+import TablaHerramientas from '../components/TablaHerramientas.vue';
 
 const users = ref<ManagedAuthentikUser[]>([]);
 const loading = ref(false);
@@ -36,13 +37,22 @@ const passwordForm = reactive({
     confirm: ''
 });
 
-const filteredUsers = computed(() => {
-    const term = search.value;
-    if (!term) return users.value;
-    return users.value.filter(user =>
-        matchesSearch(term, user.name, user.username, user.email)
-    );
-});
+const estadoFiltro = ref<'' | 'activo' | 'inactivo'>('');
+const rolFiltro = ref<'' | 'admin' | 'puerta'>('');
+const tabla = ref<HTMLTableElement | null>(null);
+const filtrosActivos = computed(() => [estadoFiltro.value, rolFiltro.value].filter(Boolean).length);
+
+const filteredUsers = computed(() => users.value.filter(user =>
+    matchesSearch(search.value, user.name, user.username, user.email)
+    && (!estadoFiltro.value || user.isActive === (estadoFiltro.value === 'activo'))
+    && (rolFiltro.value !== 'admin' || user.isAdmin)
+    && (rolFiltro.value !== 'puerta' || user.isGateAdmin)
+));
+const detalleImpresion = computed(() => [
+    `${filteredUsers.value.length} de ${users.value.length} usuarios`,
+    estadoFiltro.value && `Estado: ${estadoFiltro.value === 'activo' ? 'activos' : 'inactivos'}`,
+    rolFiltro.value && `Rol: ${rolFiltro.value === 'admin' ? 'admin' : 'admin puerta'}`
+].filter(Boolean).join(' · '));
 
 const initials = (user: ManagedAuthentikUser) => {
     const base = user.name || user.username || '?';
@@ -315,30 +325,37 @@ onMounted(loadUsers);
 
 <template>
     <div class="px-4 sm:px-6 lg:px-8 py-4">
-        <div class="rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-sm overflow-hidden">
-            <header class="flex flex-col gap-4 border-b border-[var(--card-border)] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="grid h-9 w-9 place-items-center rounded-xl bg-[#006d8f] text-white">
-                        <ShieldCheck class="h-4 w-4" />
+        <div class="grid-shell">
+            <TablaHerramientas
+                v-model:busqueda="search"
+                :tabla="tabla"
+                titulo="Usuarios"
+                :detalle="detalleImpresion"
+                :filtros-activos="filtrosActivos"
+                placeholder="Buscar usuarios…"
+                @limpiar="estadoFiltro = ''; rolFiltro = ''"
+            >
+                <template #filtros>
+                    <div class="filter-fields">
+                        <label>Estado
+                            <select v-model="estadoFiltro">
+                                <option value="">Todos</option>
+                                <option value="activo">Activos</option>
+                                <option value="inactivo">Inactivos</option>
+                            </select>
+                        </label>
+                        <label>Rol
+                            <select v-model="rolFiltro">
+                                <option value="">Todos</option>
+                                <option value="admin">Admin</option>
+                                <option value="puerta">Admin puerta</option>
+                            </select>
+                        </label>
                     </div>
-                    <div>
-                        <h2 class="text-lg font-semibold text-[var(--text-primary)]">Gestión de usuarios</h2>
-                        <p class="text-xs text-[var(--text-muted)]">{{ filteredUsers.length }} de {{ users.length }} usuarios en renacer-miembros</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <input v-model="search" type="search" placeholder="Buscar usuarios..." class="h-10 min-w-[240px] rounded-xl text-sm" />
-                    <button type="button" class="btn-secondary h-10" :disabled="loading" @click="loadUsers">
-                        <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
-                        <RefreshCw v-else class="h-4 w-4" />
-                    </button>
-                    <button type="button" class="btn-primary h-10" @click="openCreate">
-                        <Plus class="h-4 w-4" />
-                        Nuevo usuario
-                    </button>
-                </div>
-            </header>
+                </template>
+                <button type="button" class="tool" :disabled="loading" aria-label="Actualizar usuarios" title="Actualizar" @click="loadUsers"><RefreshCw :size="14" :class="{ 'animate-spin': loading }" /></button>
+                <button type="button" class="tool primary" @click="openCreate"><Plus :size="14" /> Nuevo usuario</button>
+            </TablaHerramientas>
 
             <div v-if="message" :class="`mx-5 mt-4 rounded-xl border px-4 py-3 text-sm ${message.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`">
                 {{ message.text }}
@@ -352,18 +369,18 @@ onMounted(loadUsers);
             </div>
 
             <div v-else-if="!filteredUsers.length" class="grid h-64 place-items-center text-sm text-[var(--text-muted)]">
-                {{ search ? 'No se encontraron resultados.' : 'No hay usuarios registrados.' }}
+                {{ search || filtrosActivos ? 'No se encontraron resultados.' : 'No hay usuarios registrados.' }}
             </div>
 
             <div v-else class="list-scroll" tabindex="0" aria-label="Listado de usuarios" role="region">
-                <table class="list-table list-pin-first">
+                <table ref="tabla" class="list-table list-pin-first">
                     <thead class="bg-black/5 text-xs uppercase tracking-wide text-[var(--text-muted)] dark:bg-white/5">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">Usuario</th>
                             <th class="px-5 py-3 text-left font-semibold">Correo</th>
                             <th class="px-5 py-3 text-left font-semibold">Estado</th>
                             <th class="px-5 py-3 text-left font-semibold">Último ingreso</th>
-                            <th class="px-5 py-3 text-right font-semibold">Acciones</th>
+                            <th class="px-5 py-3 text-right font-semibold no-print">Acciones</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[var(--card-border)]">

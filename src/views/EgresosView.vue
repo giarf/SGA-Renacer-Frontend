@@ -10,6 +10,7 @@ import { clearFormDraft, loadFormDraft, saveFormDraft } from '../utils/formDraft
 import { integerFromInput } from '../utils/integerInput';
 import InlineDateControl from '../components/InlineDateControl.vue';
 import CantidadStepper from '../components/CantidadStepper.vue';
+import BotonImprimirTabla from '../components/BotonImprimirTabla.vue';
 import { errorCantidad, redondearCantidad } from '../utils/cantidad';
 
 type EgresoMode = 'all' | 'ayuda' | 'consumo' | 'ajusteBienes' | 'ajustePecuniario';
@@ -131,6 +132,7 @@ const resolveDetallePrice = (detalle: DetalleForm) => {
     return roundedPpp(item);
 };
 
+const tablaItems = ref<HTMLTableElement | null>(null);
 const totalItems = computed(() =>
     form.value.detalles.reduce((sum, detalle) => sum + Number(detalle.cantidad || 0) * resolveDetallePrice(detalle), 0)
 );
@@ -712,9 +714,12 @@ onMounted(async () => {
                             </section>
 
                             <section v-if="form.detalles.length" class="form-panel space-y-3">
-                                <h4 class="form-section-title">3 · Agregados</h4>
+                                <div class="flex items-center justify-between gap-2">
+                                    <h4 class="form-section-title !mb-0">3 · Agregados</h4>
+                                    <BotonImprimirTabla :tabla="tablaItems" titulo="Ítems del egreso" :detalle="`${form.detalles.length} ${form.detalles.length === 1 ? 'ítem' : 'ítems'} · Total ${currency.format(totalItems)}`" />
+                                </div>
                                 <div class="list-scroll" tabindex="0" role="region" aria-label="Ítems del egreso">
-                                    <table class="list-table list-pin-first">
+                                    <table ref="tablaItems" class="list-table list-pin-first">
                                         <thead class="bg-[var(--surface-muted)]">
                                             <tr>
                                                 <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Ítem</th>
@@ -722,7 +727,7 @@ onMounted(async () => {
                                                 <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Unidad</th>
                                                 <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">PPP</th>
                                                 <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Subtotal</th>
-                                                <th class="px-3 py-2.5"></th>
+                                                <th class="no-print px-3 py-2.5"></th>
                                             </tr>
                                         </thead>
                                         <tbody class="bg-white divide-y divide-gray-100">

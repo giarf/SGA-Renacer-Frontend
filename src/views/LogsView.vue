@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { matchesSearch } from '../utils/search';
 import { computed, onMounted, ref } from 'vue';
-import { Ban, Clock3, Pencil, Plus, RefreshCw, Printer, FileSpreadsheet, Funnel, Save, ScanBarcode, X } from 'lucide-vue-next';
+import { Ban, Clock3, Pencil, Plus, RefreshCw, Printer, FileSpreadsheet, Save, ScanBarcode, X } from 'lucide-vue-next';
 import { apiService } from '../api/apiService';
 import { hasAnyGroup } from '../auth/authService';
 import { ADMIN_GROUPS } from '../auth/permissions';
 import type { CatalogoItem, CompraBoletaMetadata, CompraResumen, Cuenta, EgresoPayload, EgresoRecurso, EntidadResumen, IngresoDetalleResponse, IngresoResumen, LineaEscaneada } from '../types';
 import EntidadSelector from '../components/EntidadSelector.vue';
 import EscanerCodigos from '../components/EscanerCodigos.vue';
+import TablaHerramientas from '../components/TablaHerramientas.vue';
+import BotonImprimirTabla from '../components/BotonImprimirTabla.vue';
 import { canChangeResponsible } from '../auth/currentResponsible';
 
 type LogRegistro = {
@@ -60,6 +62,7 @@ const cuentas = ref<Cuenta[]>([]);
 const compras = ref<CompraResumen[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
+const tablaEditDetalles = ref<HTMLTableElement | null>(null);
 const boletaLoadingId = ref<number | null>(null);
 const anulandoKey = ref<string | null>(null);
 const editLoadingKey = ref<string | null>(null);
@@ -72,13 +75,12 @@ const boletaStatus = ref<{ type: 'success' | 'error'; text: string } | null>(nul
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://api.familiarenacer.cl/api').replace(/\/$/, '');
 const apiOrigin = apiBaseUrl.replace(/\/api$/, '');
 
-const filtrosAbiertos = ref(false);
 const filtroTipo = ref<'todos' | string>('todos');
 const filtroEstado = ref<'todos' | string>('todos');
 const filtroPrograma = ref('');
 const filtroDesde = ref('');
 const filtroHasta = ref('');
-const filtrosActivos = computed(() => [filtroTipo.value !== 'todos', filtroEstado.value !== 'todos', filtroPrograma.value.trim(), filtroDesde.value, filtroHasta.value].filter(Boolean).length);
+const filtrosActivos = computed(() => [filtroTipo.value !== 'todos', filtroEstado.value !== 'todos', filtroDesde.value, filtroHasta.value].filter(Boolean).length);
 const isAdmin = computed(() => hasAnyGroup(ADMIN_GROUPS));
 
 const currency = new Intl.NumberFormat('es-CL', {
@@ -568,6 +570,26 @@ const comprasOrdenadas = computed(() =>
     })
 );
 
+const compraBusqueda = ref('');
+const compraBoletaFiltro = ref<'' | 'disponible' | 'pendiente'>('');
+const tablaHistorial = ref<HTMLTableElement | null>(null);
+const tablaCompras = ref<HTMLTableElement | null>(null);
+const comprasVisibles = computed(() => comprasOrdenadas.value.filter(compra =>
+    matchesSearch(compraBusqueda.value, `#${compra.idIngreso}`, compra.numeroFacturaBoleta)
+    && (!compraBoletaFiltro.value || compra.tieneBoleta === (compraBoletaFiltro.value === 'disponible'))
+));
+const detalleCompras = computed(() => [
+    `${comprasVisibles.value.length} de ${comprasOrdenadas.value.length} compras`,
+    compraBoletaFiltro.value && `Boleta: ${compraBoletaFiltro.value}`
+].filter(Boolean).join(' · '));
+const detalleHistorial = computed(() => [
+    `${historialFiltrado.value.length} de ${historial.value.length} registros · ${currency.format(totalFiltrado.value)}`,
+    filtroTipo.value !== 'todos' && `Tipo: ${tipoLabels[filtroTipo.value] ?? filtroTipo.value}`,
+    filtroEstado.value !== 'todos' && `Estado: ${filtroEstado.value}`,
+    filtroDesde.value && `Desde ${filtroDesde.value}`,
+    filtroHasta.value && `Hasta ${filtroHasta.value}`
+].filter(Boolean).join(' · '));
+
 const formatFecha = (value: string) => {
     const parsed = parseApiDate(value);
     if (!parsed) return value;
@@ -577,7 +599,6 @@ const formatFecha = (value: string) => {
 const limpiarFiltros = () => {
     filtroTipo.value = 'todos';
     filtroEstado.value = 'todos';
-    filtroPrograma.value = '';
     filtroDesde.value = '';
     filtroHasta.value = '';
 };
@@ -629,92 +650,14 @@ onMounted(fetchHistorial);
 
 <template>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
-        <section class="surface-card p-5 space-y-4 no-print">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                <button type="button" class="list-filter-toggle" :aria-expanded="filtrosAbiertos" aria-controls="logs-filtros" @click="filtrosAbiertos = !filtrosAbiertos">
-                    <Funnel class="h-4 w-4" /> {{ filtrosActivos ? `${filtrosActivos} ${filtrosActivos === 1 ? 'filtro' : 'filtros'}` : 'Filtrar' }}
-                </button>
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-2 rounded-md border border-gray-200 dark:border-slate-600 px-3 py-2 text-sm text-gray-600 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar
-                    </button>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-2 rounded-md border border-[#006d8f]/30 text-[#006d8f] px-3 py-2 text-sm hover:bg-[#006d8f]/5"
-                        @click="fetchHistorial"
-                        :disabled="loading"
-                    >
-                        <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
-                        Actualizar
-                    </button>
-                </div>
-            </div>
-
-            <div v-show="filtrosAbiertos" id="logs-filtros" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-                <div>
-                    <label class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Tipo</label>
-                    <select v-model="filtroTipo" class="mt-1 w-full border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-950 text-gray-800 dark:text-slate-100">
-                        <option value="todos">Todos</option>
-                        <option v-for="tipo in tiposDisponibles" :key="tipo" :value="tipo">
-                            {{ tipoLabels[tipo] ?? tipo }}
-                        </option>
-                    </select>
-                </div>
-                <div>
-                    <label class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado</label>
-                    <select v-model="filtroEstado" class="mt-1 w-full border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-950 text-gray-800 dark:text-slate-100">
-                        <option value="todos">Todos</option>
-                        <option value="Cerrado">Cerrado</option>
-                        <option value="abierto">Abierto</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Programa / búsqueda</label>
-                    <input
-                        v-model="filtroPrograma"
-                        type="text"
-                        placeholder="Ej: Invierno, comedor, FSDA"
-                        class="mt-1 w-full border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-950 text-gray-800 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500"
-                    />
-                </div>
-                <div>
-                    <label class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Desde</label>
-                    <input v-model="filtroDesde" type="date" class="mt-1 w-full border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-950 text-gray-800 dark:text-slate-100" />
-                </div>
-                <div>
-                    <label class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Hasta</label>
-                    <input v-model="filtroHasta" type="date" class="mt-1 w-full border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-950 text-gray-800 dark:text-slate-100" />
-                </div>
-            </div>
-        </section>
-
         <section class="surface-card p-5 space-y-5 print-report">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                 <p class="text-lg font-semibold text-[var(--text-primary)]">
                     {{ historialFiltrado.length }} registros · {{ currency.format(totalFiltrado) }}
                 </p>
                 <div class="flex gap-2 no-print">
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-2 rounded-md border border-gray-200 dark:border-slate-600 px-3 py-2 text-sm text-gray-600 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:text-gray-400 disabled:cursor-not-allowed"
-                        @click="imprimirInforme"
-                        :disabled="loading || historialFiltrado.length === 0"
-                    >
-                        <Printer class="w-4 h-4" />
-                        Imprimir resumen
-                    </button>
-                    <button
-                        type="button"
-                        disabled
-                        class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-400 cursor-not-allowed no-print"
-                    >
-                        <FileSpreadsheet class="w-4 h-4" />
-                        Exportar informe
-                    </button>
+                    <button type="button" class="tool" :disabled="loading || historialFiltrado.length === 0" title="Imprime el resumen y la tabla filtrada" @click="imprimirInforme"><Printer :size="14" /> Imprimir resumen</button>
+                    <button type="button" class="tool" disabled><FileSpreadsheet :size="14" /> Exportar informe</button>
                 </div>
             </div>
 
@@ -752,20 +695,53 @@ onMounted(fetchHistorial);
                 </div>
             </div>
 
-            <div v-if="loading" class="grid gap-3 md:grid-cols-2">
+            <div class="grid-shell">
+            <TablaHerramientas
+                v-model:busqueda="filtroPrograma"
+                class="no-print"
+                :tabla="tablaHistorial"
+                titulo="Historial de movimientos"
+                :detalle="detalleHistorial"
+                :filtros-activos="filtrosActivos"
+                placeholder="Buscar programa o descripción…"
+                @limpiar="limpiarFiltros"
+            >
+                <template #filtros>
+                    <div class="filter-fields">
+                        <label>Tipo
+                            <select v-model="filtroTipo">
+                                <option value="todos">Todos</option>
+                                <option v-for="tipo in tiposDisponibles" :key="tipo" :value="tipo">{{ tipoLabels[tipo] ?? tipo }}</option>
+                            </select>
+                        </label>
+                        <label>Estado
+                            <select v-model="filtroEstado">
+                                <option value="todos">Todos</option>
+                                <option value="Cerrado">Cerrado</option>
+                                <option value="abierto">Abierto</option>
+                            </select>
+                        </label>
+                        <label>Desde<input v-model="filtroDesde" type="date" /></label>
+                        <label>Hasta<input v-model="filtroHasta" type="date" /></label>
+                    </div>
+                </template>
+                <button type="button" class="tool" :disabled="loading" aria-label="Actualizar historial" title="Actualizar" @click="fetchHistorial"><RefreshCw :size="14" :class="{ 'animate-spin': loading }" /></button>
+            </TablaHerramientas>
+
+            <div v-if="loading" class="grid gap-3 p-3 md:grid-cols-2">
                 <div v-for="n in 4" :key="n" class="h-20 rounded-lg bg-gray-100 dark:bg-slate-800 animate-pulse"></div>
             </div>
 
-            <div v-else-if="error" class="rounded-lg border border-red-200 bg-red-50 text-red-700 px-4 py-3 text-sm">
+            <div v-else-if="error" class="m-3 rounded-lg border border-red-200 bg-red-50 text-red-700 px-4 py-3 text-sm">
                 {{ error }}
             </div>
 
-            <div v-else-if="historialFiltrado.length === 0" class="rounded-lg border border-dashed border-gray-200 dark:border-slate-600 px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400">
+            <div v-else-if="historialFiltrado.length === 0" class="px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400">
                 No hay registros que coincidan con los filtros actuales.
             </div>
 
             <div v-else class="list-scroll" tabindex="0" aria-label="Historial de movimientos" role="region">
-                <table class="list-table list-pin-first">
+                <table ref="tablaHistorial" class="list-table list-pin-first">
                     <thead class="bg-gray-50 dark:bg-slate-800">
                         <tr>
                             <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Fecha</th>
@@ -833,12 +809,11 @@ onMounted(fetchHistorial);
                     </tbody>
                 </table>
             </div>
+            <footer class="grid-footer">{{ historialFiltrado.length }} de {{ historial.length }} registros</footer>
+            </div>
 
-            <div class="border-t border-[var(--card-border)] pt-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h4 class="form-section-title !mb-0">Compras y boletas</h4>
-                    <p class="text-xs text-gray-500 dark:text-slate-400">{{ comprasOrdenadas.length }} compras</p>
-                </div>
+            <div class="pt-2 space-y-3">
+                <h4 class="form-section-title !mb-0">Compras y boletas</h4>
 
                 <div
                     v-if="boletaStatus"
@@ -847,15 +822,38 @@ onMounted(fetchHistorial);
                     {{ boletaStatus.text }}
                 </div>
 
-                <div v-if="loading" class="text-sm text-gray-500 dark:text-slate-400">Cargando compras...</div>
-                <div
-                    v-else-if="comprasOrdenadas.length === 0"
-                    class="rounded-lg border border-dashed border-gray-200 dark:border-slate-700 px-4 py-6 text-sm text-gray-500 dark:text-slate-400 text-center"
+                <div class="grid-shell">
+                <TablaHerramientas
+                    v-model:busqueda="compraBusqueda"
+                    class="no-print"
+                    :tabla="tablaCompras"
+                    titulo="Compras y boletas"
+                    :detalle="detalleCompras"
+                    :filtros-activos="compraBoletaFiltro ? 1 : 0"
+                    placeholder="Buscar ingreso o documento…"
+                    @limpiar="compraBoletaFiltro = ''"
                 >
-                    No hay compras disponibles.
+                    <template #filtros>
+                        <div class="filter-fields">
+                            <label>Boleta
+                                <select v-model="compraBoletaFiltro">
+                                    <option value="">Todas</option>
+                                    <option value="disponible">Disponible</option>
+                                    <option value="pendiente">Pendiente</option>
+                                </select>
+                            </label>
+                        </div>
+                    </template>
+                </TablaHerramientas>
+                <div v-if="loading" class="px-4 py-6 text-sm text-gray-500 dark:text-slate-400">Cargando compras...</div>
+                <div
+                    v-else-if="comprasVisibles.length === 0"
+                    class="px-4 py-6 text-sm text-gray-500 dark:text-slate-400 text-center"
+                >
+                    {{ comprasOrdenadas.length ? 'No hay compras que coincidan con los filtros.' : 'No hay compras disponibles.' }}
                 </div>
                 <div v-else class="list-scroll" tabindex="0" aria-label="Historial de ingresos" role="region">
-                    <table class="list-table list-pin-first">
+                    <table ref="tablaCompras" class="list-table list-pin-first">
                         <thead class="bg-gray-50 dark:bg-slate-800">
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Fecha</th>
@@ -863,11 +861,11 @@ onMounted(fetchHistorial);
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Documento</th>
                                 <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Monto</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Boleta</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Acción</th>
+                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider no-print">Acción</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white dark:bg-slate-900 divide-y divide-gray-100 dark:divide-slate-700">
-                            <tr v-for="compra in comprasOrdenadas" :key="compra.idIngreso">
+                            <tr v-for="compra in comprasVisibles" :key="compra.idIngreso">
                                 <td class="px-4 py-2 text-sm text-gray-700 dark:text-slate-200 whitespace-nowrap">{{ formatFecha(compra.fecha) }}</td>
                                 <td class="px-4 py-2 text-sm text-gray-900 dark:text-slate-100 font-semibold whitespace-nowrap">#{{ compra.idIngreso }}</td>
                                 <td class="px-4 py-2 text-sm text-gray-600 dark:text-slate-300">
@@ -882,7 +880,7 @@ onMounted(fetchHistorial);
                                         {{ compra.tieneBoleta ? 'Disponible' : 'Pendiente' }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-right">
+                                <td class="px-4 py-2 text-right no-print">
                                     <button
                                         v-if="compra.tieneBoleta"
                                         type="button"
@@ -898,6 +896,8 @@ onMounted(fetchHistorial);
                             </tr>
                         </tbody>
                     </table>
+                </div>
+                <footer class="grid-footer">{{ comprasVisibles.length }} de {{ comprasOrdenadas.length }} compras</footer>
                 </div>
             </div>
         </section>
@@ -988,6 +988,7 @@ onMounted(fetchHistorial);
                             </p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <BotonImprimirTabla v-if="editForm.detalles.length" :tabla="tablaEditDetalles" titulo="Detalles de ítems" :detalle="`${editForm.detalles.length} ${editForm.detalles.length === 1 ? 'ítem' : 'ítems'}`" />
                             <button v-if="puedeEscanearEdit" type="button" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-200" @click="showEscanerEdit = true">
                                 <ScanBarcode class="h-3.5 w-3.5" /> Escanear
                             </button>
@@ -1001,14 +1002,14 @@ onMounted(fetchHistorial);
                         Este registro no tiene detalles de inventario. Puedes editar solo cabecera/monto.
                     </div>
                     <div v-else class="list-scroll rounded-lg border border-[var(--card-border)]" tabindex="0" aria-label="Detalle de ítems" role="region">
-                        <table class="list-table list-pin-first">
+                        <table ref="tablaEditDetalles" class="list-table list-pin-first">
                             <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-slate-800 dark:text-slate-300">
                                 <tr>
                                     <th class="px-3 py-2 text-left">Ítem</th>
                                     <th class="px-3 py-2 text-right">Cantidad</th>
                                     <th class="px-3 py-2 text-right">Precio</th>
                                     <th class="px-3 py-2 text-right">Total</th>
-                                    <th class="px-3 py-2 text-right">Acción</th>
+                                    <th class="no-print px-3 py-2 text-right">Acción</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-slate-700">
@@ -1020,7 +1021,7 @@ onMounted(fetchHistorial);
                                                 {{ item.nombre || `Item #${item.id}` }}
                                             </option>
                                         </select>
-                                        <p class="mt-1 text-xs text-gray-400">{{ itemNombre(detalle.itemCatalogoId) }}</p>
+                                        <p class="no-print mt-1 text-xs text-gray-400">{{ itemNombre(detalle.itemCatalogoId) }}</p>
                                     </td>
                                     <td class="px-3 py-2 text-right">
                                         <input v-model.number="detalle.cantidad" type="number" min="0" step="0.01" class="w-28 rounded-md border border-gray-300 px-2 py-1.5 text-right text-sm dark:border-slate-600 dark:bg-slate-950" @input="recalcularMontoEdit">

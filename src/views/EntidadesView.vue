@@ -9,6 +9,7 @@ import InstitucionForm from '../components/InstitucionForm.vue';
 import ModalEditar from '../components/ModalEditar.vue';
 import ModalConfirmacionEliminar from '../components/ModalConfirmacionEliminar.vue';
 import LeerHuellaButton from '../components/LeerHuellaButton.vue';
+import TablaHerramientas from '../components/TablaHerramientas.vue';
 import { formatRutForDisplay } from '../utils/rutFormatter';
 import { Trash2, Plus, Pencil, Users, Building2, Tags, X, MessageCircle, ArrowUp, ArrowDown } from 'lucide-vue-next';
 
@@ -54,6 +55,12 @@ const personaDictionary = computed(() => {
 
 const personasCount = computed(() => personas.value.length);
 const institucionesCount = computed(() => instituciones.value.length);
+const tablaPersonas = ref<HTMLTableElement | null>(null);
+const tablaInstituciones = ref<HTMLTableElement | null>(null);
+const detallePersonas = computed(() => {
+    const etiqueta = etiquetas.value.find(e => e.id === selectedEtiquetaFilter.value)?.nombre;
+    return [`${sortedFilteredPersonas.value.length} de ${personasCount.value} personas`, etiqueta && `Etiqueta: ${etiqueta}`].filter(Boolean).join(' · ');
+});
 const selectedPersonasCount = computed(() => selectedPersonaIds.value.size);
 const allVisiblePersonasSelected = computed(() => filteredPersonas.value.length > 0 && filteredPersonas.value.every(persona => selectedPersonaIds.value.has(persona.id)));
 
@@ -614,31 +621,29 @@ onBeforeUnmount(() => {
         </div>
 
         <section v-if="activeSection === 'personas'" class="space-y-4">
-            <div class="rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] p-0 shadow-sm overflow-hidden">
-                <div class="flex flex-col gap-3 border-b border-[var(--card-border)] px-5 py-3">
-                    <div class="grid w-full gap-2 sm:grid-cols-2">
-                        <div class="flex gap-2">
-                            <input
-                                v-model="personaSearch"
-                                type="search"
-                                placeholder="Buscar por nombre, RUT o comuna..."
-                                class="h-10 flex-1 min-w-0 rounded-xl border border-[var(--card-border)] bg-[var(--bg-base)]/60 px-4 text-sm focus:border-[var(--accent-color)] focus:ring-0"
-                            >
-                            <LeerHuellaButton class="!min-h-10 !min-w-10 !rounded-xl" @identificada="huellaIdentificada" @error="showToast('error', $event)" />
+            <div class="grid-shell">
+                <TablaHerramientas
+                    v-model:busqueda="personaSearch"
+                    :tabla="tablaPersonas"
+                    titulo="Personas"
+                    :detalle="detallePersonas"
+                    :filtros-activos="selectedEtiquetaFilter === '' ? 0 : 1"
+                    placeholder="Buscar nombre, RUT o comuna…"
+                    @limpiar="selectedEtiquetaFilter = ''"
+                >
+                    <template #filtros>
+                        <div class="filter-fields">
+                            <label>Etiqueta
+                                <select v-model="selectedEtiquetaFilter">
+                                    <option value="">Todas las etiquetas</option>
+                                    <option v-for="etiqueta in etiquetas" :key="etiqueta.id" :value="etiqueta.id">{{ etiqueta.nombre }}</option>
+                                </select>
+                            </label>
                         </div>
-                        <div class="flex gap-2">
-                            <select v-model="selectedEtiquetaFilter" class="compact-control h-10 rounded-xl flex-1">
-                                <option value="">Todas las etiquetas</option>
-                                <option v-for="etiqueta in etiquetas" :key="etiqueta.id" :value="etiqueta.id">
-                                    {{ etiqueta.nombre }}
-                                </option>
-                            </select>
-                            <button class="btn btn-outline h-10 px-3" type="button" title="Gestionar etiquetas" @click="openGestionarEtiquetasModal">
-                                <Tags class="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                    </template>
+                    <button class="tool" type="button" @click="openGestionarEtiquetasModal"><Tags :size="14" /> Etiquetas</button>
+                    <LeerHuellaButton class="table-fingerprint" @identificada="huellaIdentificada" @error="showToast('error', $event)" />
+                </TablaHerramientas>
 
                 <div v-if="selectedPersonasCount > 0" class="flex flex-col gap-3 border-b border-[var(--card-border)] bg-[var(--accent-color-muted)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between transition-colors">
                     <div class="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
@@ -674,10 +679,10 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="list-scroll" tabindex="0" aria-label="Listado de personas" role="region">
-                    <table class="list-table list-pin-first list-selection">
+                    <table ref="tablaPersonas" class="list-table list-pin-first list-selection">
                         <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
-                                <th class="w-16 px-4 py-3 text-center">
+                                <th class="w-16 px-4 py-3 text-center no-print">
                                     <input
                                         type="checkbox"
                                         class="selection-checkbox"
@@ -719,7 +724,7 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-right">Acciones</th>
+                                <th class="px-6 py-3 text-right no-print">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
@@ -825,7 +830,7 @@ onBeforeUnmount(() => {
                         </tbody>
                     </table>
                 </div>
-
+                <footer class="grid-footer">{{ sortedFilteredPersonas.length }} de {{ personasCount }} personas</footer>
             </div>
         </section>
 
@@ -835,20 +840,11 @@ onBeforeUnmount(() => {
                 <InstitucionForm @cancel="closeCreatePanel" @created="handleInstitucionCreada" />
             </div>
 
-            <div class="surface-card p-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[var(--card-border)]">
-                    <div class="w-full md:w-80">
-                        <input
-                            v-model="institucionSearch"
-                            type="search"
-                            placeholder="Buscar por nombre, RUT o comuna..."
-                            class="w-full rounded-full border border-[var(--card-border)] bg-[var(--bg-base)]/60 px-4 py-2 text-sm focus:border-[var(--accent-color)] focus:ring-0"
-                        >
-                    </div>
-                </div>
+            <div class="grid-shell">
+                <TablaHerramientas v-model:busqueda="institucionSearch" :tabla="tablaInstituciones" titulo="Instituciones" :detalle="`${sortedFilteredInstituciones.length} de ${institucionesCount} instituciones`" placeholder="Buscar nombre, RUT o comuna…" />
 
                 <div class="list-scroll" tabindex="0" aria-label="Listado de instituciones" role="region">
-                    <table class="list-table list-pin-first">
+                    <table ref="tablaInstituciones" class="list-table list-pin-first">
                         <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
                                 <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleInstSort('nombre')">
@@ -875,7 +871,7 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-right">Acciones</th>
+                                <th class="px-6 py-3 text-right no-print">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
@@ -924,6 +920,7 @@ onBeforeUnmount(() => {
                         </tbody>
                     </table>
                 </div>
+                <footer class="grid-footer">{{ sortedFilteredInstituciones.length }} de {{ institucionesCount }} instituciones</footer>
             </div>
         </section>
 
@@ -1049,6 +1046,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.toolbar-group .table-fingerprint { min-width: 28px; min-height: 28px; height: 28px; padding: 0 .35rem; border-radius: .35rem; border-color: transparent; }
+.toolbar-group .table-fingerprint :deep(svg) { width: 16px; height: 16px; }
 .selection-checkbox {
     width: 1.35rem;
     height: 1.35rem;

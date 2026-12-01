@@ -5,12 +5,17 @@ import type { CatalogoItem } from '../types';
 import { apiService } from '../api/apiService';
 import ModalEditarCatalogo from '../components/ModalEditarCatalogo.vue';
 import ModalRegistroCatalogo from '../components/ModalRegistroCatalogo.vue';
+import TablaHerramientas from '../components/TablaHerramientas.vue';
 import { Plus, Pencil, Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-vue-next';
 
 const items = ref<CatalogoItem[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const searchQuery = ref('');
+const categoriaFiltro = ref('');
+const tabla = ref<HTMLTableElement | null>(null);
+const categorias = computed(() => [...new Set(items.value.map(item => item.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+const detalleImpresion = computed(() => [`${filteredItems.value.length} de ${items.value.length} ítems`, categoriaFiltro.value && `Categoría: ${categoriaFiltro.value}`].filter(Boolean).join(' · '));
 
 type SortColumn = 'nombre' | 'categoria' | 'stockActual' | 'precioReferencia' | 'precioPromedioPonderado' | 'valorTotalStock';
 type SortOrder = 'asc' | 'desc' | null;
@@ -56,6 +61,7 @@ const filteredItems = computed(() => {
             matchesSearch(searchQuery.value, item.nombre, item.categoria, item.codigoBarras)
         );
     }
+    if (categoriaFiltro.value) result = result.filter(item => item.categoria === categoriaFiltro.value);
     
     // Sort
     if (sortColumn.value && sortOrder.value) {
@@ -117,21 +123,6 @@ onMounted(() => {
 
 <template>
     <div class="px-4 py-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div class="relative flex-1">
-                <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-                <input
-                    v-model="searchQuery"
-                    type="text"
-                    placeholder="Buscar por nombre, categoría o código..."
-                    class="compact-control w-full !pl-10 h-10"
-                />
-            </div>
-            <button class="btn btn-primary shadow-sm h-10 px-4" @click="abrirModalRegistro">
-                <Plus class="h-4 w-4" /> Nuevo ítem
-            </button>
-        </div>
-
         <!-- Error Message -->
         <div v-if="error" class="mb-6 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl">
             <p class="text-red-700 dark:text-red-400 text-sm">{{ error }}</p>
@@ -139,8 +130,29 @@ onMounted(() => {
         </div>
 
         <!-- Main Card Container -->
-        <div class="rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-sm overflow-hidden">
-            
+        <div class="grid-shell">
+            <TablaHerramientas
+                v-model:busqueda="searchQuery"
+                :tabla="tabla"
+                titulo="Catálogo"
+                :detalle="detalleImpresion"
+                :filtros-activos="categoriaFiltro ? 1 : 0"
+                placeholder="Buscar nombre, categoría o código…"
+                @limpiar="categoriaFiltro = ''"
+            >
+                <template #filtros>
+                    <div class="filter-fields">
+                        <label>Categoría
+                            <select v-model="categoriaFiltro">
+                                <option value="">Todas</option>
+                                <option v-for="categoria in categorias" :key="categoria" :value="categoria">{{ categoria }}</option>
+                            </select>
+                        </label>
+                    </div>
+                </template>
+                <button type="button" class="tool primary" @click="abrirModalRegistro"><Plus :size="14" /> Nuevo ítem</button>
+            </TablaHerramientas>
+
             <!-- Loading State -->
             <div v-if="loading" class="flex flex-col items-center justify-center py-16">
                 <div class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--card-border)] border-t-[var(--accent-color)] mb-4"></div>
@@ -149,7 +161,7 @@ onMounted(() => {
 
             <!-- Table -->
             <div v-else-if="filteredItems.length > 0" class="list-scroll" tabindex="0" aria-label="Listado del catálogo" role="region">
-                <table class="list-table list-pin-first">
+                <table ref="tabla" class="list-table list-pin-first">
                     <thead class="bg-[var(--surface-muted)] text-[var(--text-muted)] text-xs uppercase tracking-wider font-semibold border-b border-[var(--card-border)]">
                         <tr>
                             <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('nombre')">
@@ -203,7 +215,7 @@ onMounted(() => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 text-center">
+                            <th class="px-5 py-4 text-center no-print">
                                 Acciones
                             </th>
                         </tr>
@@ -260,11 +272,7 @@ onMounted(() => {
                 <p class="text-sm text-[var(--text-muted)] max-w-sm">No se encontraron ítems en el catálogo que coincidan con tu búsqueda.</p>
             </div>
             
-            <div class="border-t border-[var(--card-border)] bg-[var(--surface-muted)]/30 px-5 py-3">
-                <p class="text-xs text-[var(--text-muted)]">
-                    Mostrando {{ filteredItems.length }} ítem(s) de un total de {{ items.length }}
-                </p>
-            </div>
+            <footer class="grid-footer">{{ filteredItems.length }} de {{ items.length }} ítems</footer>
         </div>
 
         <!-- Modals -->

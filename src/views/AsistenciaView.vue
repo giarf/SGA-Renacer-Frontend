@@ -10,6 +10,7 @@ import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import { buscarCoherente } from '../components/EntidadSelector.vue';
 import GrupoAsistencia from '../components/GrupoAsistencia.vue';
 import HuellaContinua from '../components/HuellaContinua.vue';
+import TablaHerramientas from '../components/TablaHerramientas.vue';
 import type { PersonaGrupo } from '../utils/grupoAsistencia';
 import type { ColumnaAsistencia, DetalleAsistencia, EntidadResumen, EventoAsistencia, PersonaIdentificada, TipoColumnaAsistencia, ValorAsistencia } from '../types';
 
@@ -29,6 +30,7 @@ const error = ref('');
 const notice = ref('');
 const eventFilter = ref('');
 const tableFilter = ref('');
+const tabla = ref<HTMLTableElement | null>(null);
 const search = ref('');
 const results = ref<EntidadResumen[]>([]);
 const searching = ref(false);
@@ -381,14 +383,14 @@ onBeforeUnmount(() => {
             </section>
 
             <section class="attendance-sheet" aria-labelledby="sheet-title">
-                <div class="sheet-toolbar">
-                    <div><h2 id="sheet-title">Lista de asistencia</h2><p v-if="tableFilter" class="muted text-sm">{{ asistentes.length }} de {{ detalle.asistentes.length }} asistentes</p></div>
-                    <div class="flex gap-3 flex-wrap items-center"><label class="search-field"><Search :size="16" /><input v-model="tableFilter" aria-label="Filtrar asistentes" placeholder="Buscar en esta lista…" /></label><button class="btn-secondary" :disabled="working" @click="openColumn"><Columns3 :size="17" /> Agregar columna</button></div>
-                </div>
+                <h2 id="sheet-title" class="sr-only">Lista de asistencia</h2>
+                <TablaHerramientas v-model:busqueda="tableFilter" :tabla="tabla" :titulo="detalle.evento.nombre" :detalle="`${asistentes.length} de ${detalle.asistentes.length} asistentes`" placeholder="Buscar en esta lista…">
+                    <button type="button" class="tool" :disabled="working" @click="openColumn"><Columns3 :size="14" /> Agregar columna</button>
+                </TablaHerramientas>
                 <div v-if="detalle.columnas.length" class="column-totals" aria-label="Totales del evento"><div v-for="column in detalle.columnas" :key="column.id"><span>{{ column.nombre }}</span><strong>{{ summary(column) }}</strong></div></div>
                 <div class="list-scroll" tabindex="0" aria-label="Listado de asistentes" role="region">
-                    <table class="list-table list-pin-first">
-                        <thead><tr><th class="person-column">Persona</th><th>RUT</th><th>Llegada</th><th v-for="column in detalle.columnas" :key="column.id"><div class="column-heading"><span>{{ column.nombre }}<small>{{ column.tipo === 'boolean' ? 'Sí / No' : column.tipo === 'number' ? 'Número' : 'Texto' }}</small></span><button class="btn-ghost !p-2" :aria-label="`Eliminar columna ${column.nombre}`" :disabled="working" @click="confirmDelete('column', column.id, column.nombre)"><Trash2 :size="14" /></button></div></th><th><span class="sr-only">Acciones</span></th></tr></thead>
+                    <table ref="tabla" class="list-table list-pin-first">
+                        <thead><tr><th class="person-column">Persona</th><th>RUT</th><th>Llegada</th><th v-for="column in detalle.columnas" :key="column.id"><div class="column-heading"><span>{{ column.nombre }}<small>{{ column.tipo === 'boolean' ? 'Sí / No' : column.tipo === 'number' ? 'Número' : 'Texto' }}</small></span><button class="btn-ghost !p-2" :aria-label="`Eliminar columna ${column.nombre}`" :disabled="working" @click="confirmDelete('column', column.id, column.nombre)"><Trash2 :size="14" /></button></div></th><th class="no-print"><span class="sr-only">Acciones</span></th></tr></thead>
                         <tbody>
                             <tr v-for="person in asistentes" :key="person.id"><td class="person-column"><span class="person-name">{{ person.nombreCompleto }}</span></td><td class="rut-cell">{{ person.rut || 'Sin RUT' }}</td><td class="muted tabular-nums">{{ hora(person.llegada) }}</td><td v-for="column in detalle.columnas" :key="column.id"><AsistenciaCelda :persona-nombre="person.nombreCompleto" :columna="column" :dato="person.valores[String(column.id)]" :save-value="dato => saveCell(person.id, column.id, dato)" /></td><td><button class="btn-ghost !p-2" :aria-label="`Quitar asistencia de ${person.nombreCompleto}`" :disabled="working" @click="confirmDelete('person', person.id, person.nombreCompleto)"><Trash2 :size="16" /></button></td></tr>
                         </tbody>
@@ -396,7 +398,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div v-if="!detalle.asistentes.length" class="empty-state sheet-empty"><ClipboardList :size="34" class="accent" /><h3>Esperando a la primera persona</h3></div>
                 <p v-else-if="!asistentes.length" class="empty-state muted">No hay asistentes que coincidan con la búsqueda.</p>
-                <footer class="sheet-footer">{{ detalle.asistentes.length }} asistentes en total</footer>
+                <footer class="grid-footer">{{ asistentes.length }}<template v-if="asistentes.length !== detalle.asistentes.length"> de {{ detalle.asistentes.length }}</template> asistentes</footer>
             </section>
         </template>
 
@@ -438,7 +440,7 @@ h2, h3 { font-weight: 700; }
 .event-title { flex: 1; min-width: 0; }
 .event-title h1 { font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .event-meta { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: var(--text-muted); min-width: 0; }
-.section-bar, .sheet-toolbar { display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.section-bar { display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: 1rem; }
 .search-field { display: flex; align-items: center; gap: .5rem; background: var(--input-bg); border: 1px solid var(--input-border); padding: 0 .8rem; border-radius: .75rem; color: var(--text-muted); }
 .search-field input { border: 0; box-shadow: none; background: transparent; padding-left: .1rem; min-width: 0; }
 .search-field:focus-within { outline: 2px solid var(--accent-color); outline-offset: 2px; }
@@ -479,10 +481,8 @@ h2, h3 { font-weight: 700; }
 .person-result strong { font-size: .9rem; }
 .person-result small { color: var(--text-muted); font-size: .75rem; margin-top: .2rem; }
 .result-action { display: flex; gap: .35rem; align-items: center; font-size: .75rem; color: var(--accent-color); white-space: nowrap; }
-.attendance-sheet { background: var(--bg-card); border: 1px solid var(--card-border); border-radius: 1rem; overflow: hidden; }
-.sheet-toolbar { padding: .75rem 1.25rem; margin: 0; }
-.sheet-toolbar h2 { font-size: 1.1rem; }
-.column-totals { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 1.5rem 1.2rem; }
+.attendance-sheet { background: var(--bg-card); border: 1px solid var(--card-border); border-radius: .5rem; overflow: hidden; }
+.column-totals { display: flex; flex-wrap: wrap; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid var(--card-border); }
 .column-totals > div { display: flex; gap: .65rem; font-size: .75rem; align-items: center; padding: .5rem .75rem; background: var(--surface-muted); border-radius: .5rem; overflow-wrap: anywhere; }
 .column-totals span { color: var(--text-muted); }
 .person-column { min-width: 200px; }
@@ -490,9 +490,8 @@ h2, h3 { font-weight: 700; }
 .rut-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .column-heading { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-width: 155px; max-width: 290px; overflow-wrap: anywhere; }
 .column-heading small { display: block; opacity: .75; font-size: .65rem; margin-top: .2rem; }
-.sheet-footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.5rem; color: var(--text-muted); font-size: .7rem; }
 .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 1000px) { .event-header { flex-wrap: wrap; gap: .5rem .75rem; } .event-title { flex-basis: calc(100% - 3rem); } .attendance-count { border-left: 0; padding-left: 0; } .sync-status { margin-right: auto; } }
-@media (max-width: 640px) { .attendance-page { padding: .75rem; } .page-heading, .section-bar, .sheet-toolbar { flex-direction: column; align-items: stretch; } .page-heading { gap: 1rem; } .arrival-panel { flex-wrap: wrap; padding: .75rem; gap: .6rem; } .person-search { flex-basis: 100%; min-width: 0; } .sheet-toolbar { padding: 1rem; } .sheet-toolbar .search-field { flex-basis: 100%; } .sheet-footer { flex-direction: column; padding: 1rem; gap: .35rem; } .column-totals { padding-left: 1rem; padding-right: 1rem; } .person-column { position: static; min-width: 180px; } }
+@media (max-width: 640px) { .attendance-page { padding: .75rem; } .page-heading, .section-bar { flex-direction: column; align-items: stretch; } .page-heading { gap: 1rem; } .arrival-panel { flex-wrap: wrap; padding: .75rem; gap: .6rem; } .person-search { flex-basis: 100%; min-width: 0; } .column-totals { padding-left: 1rem; padding-right: 1rem; } .person-column { position: static; min-width: 180px; } }
 </style>

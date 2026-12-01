@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue';
 import type { Cuenta, CuentaPayload, CuentaMovimientosResponse } from '../types';
 import { apiService } from '../api/apiService';
 import { Plus, Pencil } from 'lucide-vue-next';
+import TablaHerramientas from '../components/TablaHerramientas.vue';
+import { matchesSearch } from '../utils/search';
 
 const cuentas = ref<Cuenta[]>([]);
 const loading = ref(true);
@@ -43,6 +45,9 @@ const totalSaldo = computed(() =>
 );
 
 const cuentasCount = computed(() => cuentas.value.length);
+const busqueda = ref('');
+const tabla = ref<HTMLTableElement | null>(null);
+const cuentasVisibles = computed(() => cuentas.value.filter(cuenta => matchesSearch(busqueda.value, cuenta.nombre)));
 
 const showToast = (type: 'success' | 'error', text: string) => {
     message.value = { type, text };
@@ -200,13 +205,13 @@ onMounted(() => {
         </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-            <section class="xl:col-span-2 surface-card p-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
-                    <h3 class="text-base font-semibold text-[var(--text-primary)]">Cuentas configuradas</h3>
-                    <span v-if="loading" class="text-sm text-[var(--text-muted)]">Cargando...</span>
-                </div>
+            <section class="xl:col-span-2 grid-shell self-start">
+                <h3 class="sr-only">Cuentas configuradas</h3>
+                <TablaHerramientas v-model:busqueda="busqueda" :tabla="tabla" titulo="Cuentas y fondos" :detalle="`${cuentasVisibles.length} de ${cuentas.length} cuentas`" placeholder="Buscar cuenta…">
+                    <span v-if="loading" class="tool" role="status">Cargando…</span>
+                </TablaHerramientas>
                 <div class="list-scroll" tabindex="0" aria-label="Listado de cuentas" role="region">
-                    <table class="list-table list-pin-first">
+                    <table ref="tabla" class="list-table list-pin-first">
                         <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
                                 <th class="px-4 py-3 text-left">Nombre</th>
@@ -215,7 +220,7 @@ onMounted(() => {
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-white dark:bg-[var(--bg-card)]">
                             <tr
-                                v-for="cuenta in cuentas"
+                                v-for="cuenta in cuentasVisibles"
                                 :key="cuenta.id"
                                 @click="selectCuenta(cuenta)"
                                 class="cursor-pointer transition hover:bg-black/5 dark:hover:bg-white/5"
@@ -228,9 +233,9 @@ onMounted(() => {
                                     {{ currency.format(cuenta.saldoActual || 0) }}
                                 </td>
                             </tr>
-                            <tr v-if="!loading && cuentas.length === 0">
+                            <tr v-if="!loading && cuentasVisibles.length === 0">
                                 <td colspan="2" class="px-4 py-8 text-center text-sm text-gray-500">
-                                    No hay cuentas registradas aún.
+                                    {{ cuentas.length ? 'No hay cuentas que coincidan con la búsqueda.' : 'No hay cuentas registradas aún.' }}
                                 </td>
                             </tr>
                         </tbody>

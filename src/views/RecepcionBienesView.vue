@@ -12,6 +12,7 @@ import { clearFormDraft, loadFormDraft, saveFormDraft } from '../utils/formDraft
 import { integerFromInput } from '../utils/integerInput';
 import InlineDateControl from '../components/InlineDateControl.vue';
 import CantidadStepper from '../components/CantidadStepper.vue';
+import BotonImprimirTabla from '../components/BotonImprimirTabla.vue';
 import { errorCantidad } from '../utils/cantidad';
 
 // Debounce utility
@@ -63,6 +64,7 @@ interface LocalItem {
     codigoBarras?: string;
 }
 const items = ref<LocalItem[]>([]);
+const tablaItems = ref<HTMLTableElement | null>(null);
 
 // State for submission
 const submitting = ref(false);
@@ -453,10 +455,13 @@ loadCurrentResponsible().finally(() => {
 
         <!-- Section 3: Items Table -->
         <section v-if="items.length > 0" class="form-section !pb-0">
-            <h4 class="form-section-title">3 · Agregados</h4>
+            <div class="mb-2 flex items-center justify-between gap-2">
+                <h4 class="form-section-title !mb-0">3 · Agregados</h4>
+                <BotonImprimirTabla :tabla="tablaItems" titulo="Bienes recibidos" :detalle="`${items.length} ${items.length === 1 ? 'ítem' : 'ítems'} · Total $${montoTotal.toLocaleString('es-CL')}`" />
+            </div>
 
             <div class="flat-table list-scroll" tabindex="0" role="region" aria-label="Bienes agregados">
-                <table class="list-table list-pin-first">
+                <table ref="tablaItems" class="list-table list-pin-first">
                     <thead class="bg-[var(--surface-muted)]">
                         <tr>
                             <th class="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -471,7 +476,7 @@ loadCurrentResponsible().finally(() => {
                             <th class="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                                 Subtotal
                             </th>
-                            <th class="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            <th class="no-print px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">
                                 Acciones
                             </th>
                         </tr>
@@ -519,7 +524,7 @@ loadCurrentResponsible().finally(() => {
                             <td class="px-4 py-2.5 text-sm font-bold text-institutional-blue">
                                 ${{ montoTotal.toLocaleString('es-CL') }}
                             </td>
-                            <td></td>
+                            <td class="no-print"></td>
                         </tr>
                     </tfoot>
                 </table>

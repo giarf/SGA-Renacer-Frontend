@@ -8,6 +8,7 @@ import ModalRegistroCatalogo from '../components/ModalRegistroCatalogo.vue';
 import { Plus, Trash2, Send, ScanBarcode } from 'lucide-vue-next';
 import EscanerCodigos from '../components/EscanerCodigos.vue';
 import SolicitudesLista from '../components/SolicitudesLista.vue';
+import BotonImprimirTabla from '../components/BotonImprimirTabla.vue';
 
 // Miembros piden (a su nombre) y ven lo suyo; administradores ven todo y entregan.
 const esAdmin = canChangeResponsible;
@@ -36,6 +37,7 @@ const fechaSolicitud = ref(today);
 const horaSolicitud = ref('10:00');
 
 const items = ref<DraftItem[]>([]);
+const tablaItems = ref<HTMLTableElement | null>(null);
 
 const catalogQuery = ref('');
 const catalogResults = ref<CatalogoItem[]>([]);
@@ -384,15 +386,18 @@ onMounted(async () => {
             </div>
 
             <div class="space-y-3 border-t border-[var(--card-border)] px-5 py-4">
-                <h4 class="form-section-title !mb-0">Resumen</h4>
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="form-section-title !mb-0">Resumen</h4>
+                    <BotonImprimirTabla v-if="items.length" :tabla="tablaItems" titulo="Ítems solicitados" :detalle="`${items.length} ${items.length === 1 ? 'ítem' : 'ítems'}`" />
+                </div>
                 <div v-if="items.length" class="flat-table list-scroll" tabindex="0" role="region" aria-label="Ítems solicitados">
-                    <table class="list-table list-pin-first">
+                    <table ref="tablaItems" class="list-table list-pin-first">
                         <thead class="bg-[var(--surface-muted)]">
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Ítem</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tipo</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cantidad</th>
-                                <th class="px-4 py-2"></th>
+                                <th class="no-print px-4 py-2"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">

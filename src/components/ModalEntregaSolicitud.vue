@@ -6,6 +6,7 @@ import { apiService } from '../api/apiService';
 import { canChangeResponsible, resolveCurrentResponsible } from '../auth/currentResponsible';
 import EntidadSelector from './EntidadSelector.vue';
 import EscanerCodigos from './EscanerCodigos.vue';
+import BotonImprimirTabla from './BotonImprimirTabla.vue';
 
 // Entrega de una vez: se parte de lo pedido y se ajusta a lo que sale de verdad (cantidades, agregar, quitar).
 const props = defineProps<{
@@ -42,6 +43,7 @@ const crearLinea = (item: CatalogoItem | undefined, itemId: number, cantidad: nu
 });
 
 // Se prellena con lo pedido del catálogo; lo pedido "a mano" no tiene stock y se resuelve aparte.
+const tablaItems = ref<HTMLTableElement | null>(null);
 const lineas = ref<Linea[]>(
     props.solicitud.items
         .filter(item => item.itemCatalogoId)
@@ -163,17 +165,20 @@ onMounted(async () => {
                     <div>
                         <div class="mb-2 flex items-center justify-between gap-2">
                             <h4 class="form-section-title !mb-0">Lo que se entrega</h4>
-                            <span class="text-xs text-[var(--text-muted)]">Ajusta a lo que sale de verdad</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-[var(--text-muted)]">Ajusta a lo que sale de verdad</span>
+                                <BotonImprimirTabla v-if="lineas.length" :tabla="tablaItems" :titulo="`Entrega de solicitud #${solicitud.id}`" :detalle="`Solicitante: ${solicitanteNombre} · ${lineas.length} ${lineas.length === 1 ? 'ítem' : 'ítems'}`" />
+                            </div>
                         </div>
 
                         <div v-if="lineas.length" class="flat-table list-scroll" tabindex="0" role="region" aria-label="Ítems para entregar">
-                            <table class="list-table list-pin-first">
+                            <table ref="tablaItems" class="list-table list-pin-first">
                                 <thead class="bg-[var(--surface-muted)]">
                                     <tr>
                                         <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Ítem</th>
                                         <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Pedido</th>
                                         <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Entrega</th>
-                                        <th class="px-3 py-2"></th>
+                                        <th class="no-print px-3 py-2"></th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-[var(--card-border)]">
