@@ -19,12 +19,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: 'close'): void;
-    (e: 'save', entidad: ActualizarEntidadPayload, foto?: File, etiquetaIds?: number[]): void;
+    (e: 'save', entidad: ActualizarEntidadPayload, foto?: File, etiquetaIds?: number[], quitarFoto?: boolean): void;
 }>();
 
 const submitting = ref(false);
 const error = ref<string | null>(null);
 const personaFotoFile = ref<File | null>(null);
+const quitarFoto = ref(false);
 const selectedEtiquetaIds = ref<number[]>([]);
 const fieldId = useId();
 
@@ -139,6 +140,7 @@ const hydratePersona = async (entidad: EntidadResumen) => {
     personaForm.sector = entidad.sector || '';
     personaForm.fechaNacimiento = entidad.fechaNacimiento || '';
     personaFotoFile.value = null;
+    quitarFoto.value = false;
     selectedEtiquetaIds.value = entidad.etiquetas?.map(etiqueta => etiqueta.id) ?? [];
     await hydrateGestor(entidad.gestorId, entidad.gestorNombre, entidad.gestorRut);
 };
@@ -233,7 +235,8 @@ const save = async () => {
             'save',
             payload,
             props.entidad.tipoEntidad === 'PersonaNatural' ? personaFotoFile.value ?? undefined : undefined,
-            props.entidad.tipoEntidad === 'PersonaNatural' ? selectedEtiquetaIds.value : undefined
+            props.entidad.tipoEntidad === 'PersonaNatural' ? selectedEtiquetaIds.value : undefined,
+            props.entidad.tipoEntidad === 'PersonaNatural' && quitarFoto.value && !personaFotoFile.value
         );
     } catch (e: any) {
         error.value = e.message || 'Error al guardar';
@@ -287,7 +290,9 @@ const save = async () => {
                                     v-model="personaFotoFile"
                                     compact
                                     label="Foto de perfil"
-                                    :current-url="entidad.fotoUrl"
+                                    :current-url="quitarFoto ? undefined : entidad.fotoUrl"
+                                    removable
+                                    @remove="quitarFoto = true"
                                     :fallback="personaForm.nombres || personaForm.apellidos || 'P'"
                                     @error="error = $event"
                                 />

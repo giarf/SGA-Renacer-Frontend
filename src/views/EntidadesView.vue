@@ -312,11 +312,13 @@ const syncPersonaEtiquetas = async (personaId: number, etiquetaIds: number[]) =>
     ]);
 };
 
-const handleSaveEdit = async (payload: ActualizarEntidadPayload, foto?: File, etiquetaIds?: number[]) => {
+const handleSaveEdit = async (payload: ActualizarEntidadPayload, foto?: File, etiquetaIds?: number[], quitarFoto?: boolean) => {
     try {
         await apiService.actualizarEntidad(payload.id, payload);
         if (payload.tipoEntidad === 'PersonaNatural' && foto) {
             await apiService.actualizarFotoPersona(payload.id, foto);
+        } else if (payload.tipoEntidad === 'PersonaNatural' && quitarFoto) {
+            await apiService.eliminarFotoPersona(payload.id);
         }
         if (payload.tipoEntidad === 'PersonaNatural' && etiquetaIds) {
             await syncPersonaEtiquetas(payload.id, etiquetaIds);
@@ -345,6 +347,7 @@ const handleSaveEdit = async (payload: ActualizarEntidadPayload, foto?: File, et
                 base.gestorId = personaPayload.gestorId ?? base.gestorId;
                 base.anotaciones = personaPayload.anotaciones ?? base.anotaciones;
                 base.sector = personaPayload.sector ?? base.sector;
+                if (quitarFoto && !foto) base.fotoUrl = undefined;
             } else {
                 const institucionPayload = payload as ActualizarInstitucionPayload;
                 base.nombreCompleto =

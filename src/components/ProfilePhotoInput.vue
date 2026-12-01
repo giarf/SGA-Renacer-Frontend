@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { Camera } from 'lucide-vue-next';
+import { Camera, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps<{
     modelValue: File | null;
@@ -8,11 +8,13 @@ const props = defineProps<{
     label?: string;
     fallback?: string;
     compact?: boolean;
+    removable?: boolean;
 }>();
 
 const emit = defineEmits<{
     (e: 'update:modelValue', value: File | null): void;
     (e: 'error', message: string): void;
+    (e: 'remove'): void;
 }>();
 
 const inputRef = ref<HTMLInputElement | null>(null);
@@ -92,6 +94,16 @@ onBeforeUnmount(revokePreview);
                 </span>
             </div>
         </button>
+        <button
+            v-if="removable && !modelValue && currentUrl"
+            type="button"
+            class="photo-remove inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+            aria-label="Eliminar foto de perfil"
+            title="Eliminar foto"
+            @click="emit('remove')"
+        >
+            <Trash2 class="h-3.5 w-3.5" /> Eliminar foto
+        </button>
         <input
             ref="inputRef"
             type="file"
@@ -116,7 +128,8 @@ onBeforeUnmount(revokePreview);
 .profile-photo-compact .photo-picker { grid-column: 1; grid-row: 1 / span 3; width: 4.5rem; height: 4.5rem; border-radius: 1rem; }
 .profile-photo-compact .photo-label { grid-column: 2; align-self: end; margin: 0; }
 .profile-photo-compact .photo-hint { grid-column: 2; max-width: none; text-align: left; }
-.profile-photo-compact .photo-clear { grid-column: 2; grid-row: 3; justify-self: start; }
+.profile-photo-compact .photo-clear,
+.profile-photo-compact .photo-remove { grid-column: 2; grid-row: 3; justify-self: start; }
 .profile-photo-compact .photo-overlay { inset: auto 0 0; padding: 0.25rem; border-radius: 0; opacity: 1; transform: none; }
 .profile-photo-compact .photo-overlay span { font-size: 0; }
 .profile-photo-compact .photo-overlay svg { width: 0.875rem; height: 0.875rem; }

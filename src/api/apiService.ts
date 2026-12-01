@@ -598,6 +598,10 @@ export const apiService = {
         return { fotoUrl: buildAssetUrl(data?.fotoUrl ?? data?.foto_url) };
     },
 
+    async eliminarFotoPersona(id: number): Promise<void> {
+        await requestJson(`${API_BASE_URL}/personas/${id}/foto`, { method: 'DELETE' });
+    },
+
     async registrarInstitucionNueva(datos: RegistrarInstitucionPayload): Promise<void> {
         const body = pruneEmpty({ ...datos });
         await requestJson(`${API_BASE_URL}/instituciones`, {
