@@ -32,6 +32,10 @@ const isDeleteModalOpen = ref(false);
 const isDeleting = ref(false);
 const deleteTarget = ref<{ id: number; tipo: 'PersonaNatural' | 'Institucion'; nombre: string } | null>(null);
 const highlightedPersonaId = ref<number | null>(null);
+const fotoAmpliadaId = ref<number | null>(null);
+const toggleFotoAmpliada = (id: number) => {
+    fotoAmpliadaId.value = fotoAmpliadaId.value === id ? null : id;
+};
 const gestorFallback = reactive<Record<number, EntidadResumen>>({});
 const etiquetas = ref<Etiqueta[]>([]);
 const selectedPersonaIds = ref<Set<number>>(new Set());
@@ -757,13 +761,23 @@ onBeforeUnmount(() => {
                                 </td>
                                 <td class="list-pin min-w-[220px] px-6 py-4 text-sm">
                                     <div class="flex items-center gap-3">
-                                        <img
+                                        <button
                                             v-if="persona.fotoUrl"
-                                            :src="persona.fotoUrl"
-                                            :alt="`Foto de ${persona.nombreCompleto || 'persona'}`"
-                                            class="h-11 w-11 rounded-full object-cover ring-1 ring-[var(--card-border)]"
-                                            loading="lazy"
+                                            type="button"
+                                            class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]/50"
+                                            :class="fotoAmpliadaId === persona.id ? 'cursor-zoom-out' : 'cursor-zoom-in'"
+                                            :aria-label="fotoAmpliadaId === persona.id ? 'Achicar foto' : 'Agrandar foto'"
+                                            :aria-pressed="fotoAmpliadaId === persona.id"
+                                            @click="toggleFotoAmpliada(persona.id)"
                                         >
+                                            <img
+                                                :src="persona.fotoUrl"
+                                                :alt="`Foto de ${persona.nombreCompleto || 'persona'}`"
+                                                class="rounded-full object-cover ring-1 ring-[var(--card-border)] transition-all duration-200"
+                                                :class="fotoAmpliadaId === persona.id ? 'h-20 w-20' : 'h-11 w-11'"
+                                                loading="lazy"
+                                            >
+                                        </button>
                                         <div v-else class="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-semibold text-gray-400 ring-1 ring-[var(--card-border)]">
                                             {{ (persona.nombreCompleto || '?').slice(0, 1).toUpperCase() }}
                                         </div>
