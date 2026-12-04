@@ -53,7 +53,10 @@ let pollTimer: ReturnType<typeof setInterval> | undefined;
 let disposed = false;
 
 const filteredEvents = computed(() => eventos.value.filter(e => matchesSearch(eventFilter.value, e.nombre)));
-const asistentes = computed(() => (detalle.value?.asistentes ?? []).filter(p => matchesSearch(tableFilter.value, p.nombreCompleto, p.rut)));
+const asistenteVinculado = computed(() => Number(route.query.asistente) || null);
+const asistentes = computed(() => (detalle.value?.asistentes ?? []).filter(p =>
+    (!asistenteVinculado.value || asistenteVinculado.value === p.id) && matchesSearch(tableFilter.value, p.nombreCompleto, p.rut)
+));
 const presentIds = computed(() => new Set(detalle.value?.asistentes.map(p => p.personaId)));
 const modalTitle = computed(() => modal.value === 'event' ? 'Crear evento' : modal.value === 'column' ? 'Agregar columna' : deletion.value?.kind === 'event' ? 'Eliminar evento' : deletion.value?.kind === 'column' ? 'Eliminar columna' : 'Quitar asistencia');
 const fecha = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -385,6 +388,7 @@ onBeforeUnmount(() => {
             <section class="attendance-sheet" aria-labelledby="sheet-title">
                 <h2 id="sheet-title" class="sr-only">Lista de asistencia</h2>
                 <TablaHerramientas v-model:busqueda="tableFilter" :tabla="tabla" :titulo="detalle.evento.nombre" :detalle="`${asistentes.length} de ${detalle.asistentes.length} asistentes`" placeholder="Buscar en esta lista…">
+                    <RouterLink v-if="asistenteVinculado" class="tool" :to="{ name: 'asistencia', params: { eventoId: String(eventoId) } }">Ver todos los asistentes</RouterLink>
                     <button type="button" class="tool" :disabled="working" @click="openColumn"><Columns3 :size="14" /> Agregar columna</button>
                 </TablaHerramientas>
                 <div v-if="detalle.columnas.length" class="column-totals" aria-label="Totales del evento"><div v-for="column in detalle.columnas" :key="column.id"><span>{{ column.nombre }}</span><strong>{{ summary(column) }}</strong></div></div>

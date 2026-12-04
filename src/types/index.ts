@@ -744,3 +744,55 @@ export interface AsistenciaPorHuella {
     puntaje?: number;
     tiempos?: TiemposHuella;
 }
+export type EstadoTarea = 'pendiente' | 'en_curso' | 'lista_para_verificar' | 'cerrada';
+
+export interface VinculoTarea {
+    tipo: string;
+    id: number;
+}
+
+export interface TipoVinculoTarea {
+    tipo: string;
+    etiqueta: string;
+    requiereAdmin: boolean;
+}
+
+export interface DestinoTarea {
+    id: number;
+    nombre: string;
+    ruta: string;
+}
+
+export interface ResponsableTarea {
+    id: number;
+    nombre: string;
+    esAdmin: boolean;
+}
+
+export interface NuevaTarea {
+    descripcion: string;
+    responsableId: number | null;
+    vinculo: VinculoTarea | null;
+}
+
+export interface Tarea {
+    id: number;
+    descripcion: string;
+    responsableNombre: string;
+    estado: EstadoTarea;
+    vinculo: VinculoTarea | null;
+    version: number;
+    creadaEn: string;
+    puedeAsignar: boolean;
+    estadosDisponibles: EstadoTarea[];
+}
+
+export interface EventoTarea {
+    accion: EstadoTarea | 'creada' | 'asignada';
+    actorNombre: string;
+    fecha: string;
+}
+
+export interface DetalleTarea extends Tarea {
+    historial: EventoTarea[];
+}

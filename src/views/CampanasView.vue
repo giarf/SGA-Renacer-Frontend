@@ -63,7 +63,9 @@ const cerrada = computed(() => detalle.value?.campana.estado === 'cerrada');
 const title = computed(() => ({ campana: 'Crear campaña', persona: 'Agregar beneficiario', padrino: 'Asignar padrino o madrina', columna: 'Agregar columna', mensaje: 'Editar mensaje para todos', quitar: 'Retirar participante', quitarColumna: 'Eliminar columna' }[modal.value ?? 'campana']));
 const list = computed(() => campanas.value.filter(c => matchesSearch(filtro.value, c.nombre, c.descripcion)));
 const columnasFicha = computed(() => detalle.value?.columnas.filter(c => c.tipo === 'ficha') ?? []);
+const participanteVinculado = computed(() => Number(route.query.participante) || null);
 const rows = computed(() => (detalle.value?.participantes ?? []).filter(p =>
+    (!participanteVinculado.value || participanteVinculado.value === p.id) &&
     matchesSearch(filtro.value, p.beneficiario.nombreCompleto, p.padrino?.nombreCompleto, p.padrino?.gestor,
         ...columnasFicha.value.map(c => textoFicha(p, c))) &&
     cumpleFiltros(p, filtros.value, detalle.value?.columnas ?? [])));
@@ -348,6 +350,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
             <section class="grid-shell">
                 <div class="grid-toolbar">
                     <div class="toolbar-group">
+                        <RouterLink v-if="participanteVinculado" class="tool" :to="{ name: 'campanas', params: { campanaId: String(id) } }">Ver todos los participantes</RouterLink>
                         <div class="filter-anchor">
                             <button type="button" class="tool" :class="{ active: filtros.length }" :aria-expanded="filtrosAbiertos" @click="filtrosAbiertos = !filtrosAbiertos"><ListFilter :size="14" /> {{ filtros.length ? `${filtros.length} ${filtros.length === 1 ? 'filtro' : 'filtros'}` : 'Filtrar' }}</button>
                             <template v-if="filtrosAbiertos">

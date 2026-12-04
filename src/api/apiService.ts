@@ -1,4 +1,5 @@
 import { authService } from '../auth/authService';
+import type { DestinoTarea, DetalleTarea, EstadoTarea, NuevaTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../types';
 import type { AjusteIngresoPayload,
     Campana,
     CrearCampana,
@@ -75,7 +76,12 @@ const withToken = (init?: RequestInit): RequestInit => {
 
 /** Toda llamada a la API lleva el token de Authentik; si la API responde 401, renueva una vez y reintenta. */
 export const requestJson = async <T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> => {
-    let response = await fetch(input, withToken(init));
+    const inicial = withToken(init);
+    let response = await fetch(input, inicial);
+    if (response.status === 401 && authService.accessToken && !new Headers(inicial.headers).has('Authorization')) {
+        // La sesión puede terminar de cargarse mientras responde una petición inicial sin token.
+        response = await fetch(input, withToken(init));
+    }
     if (response.status === 401 && authService.state.user) {
         const renewed = await authService.renew();
         if (renewed) response = await fetch(input, withToken(init));
@@ -354,6 +360,37 @@ const pruneEmpty = <T extends Record<string, any>>(obj: T): T => {
 };
 
 export const apiService = {
+    getTareas(filtros: { estado: string; mias: string; q: string; responsable: string; limite: string; offset: string }, signal?: AbortSignal) {
+        return requestJson<Tarea[]>(`${API_BASE_URL}/tareas?${new URLSearchParams(filtros)}`, { signal });
+    },
+    getTarea(id: number) {
+        return requestJson<DetalleTarea>(`${API_BASE_URL}/tareas/${id}`);
+    },
+    getTiposVinculoTarea() {
+        return requestJson<TipoVinculoTarea[]>(`${API_BASE_URL}/tareas/tipos`);
+    },
+    buscarDestinosTarea(tipo: string, q: string, signal?: AbortSignal) {
+        return requestJson<DestinoTarea[]>(`${API_BASE_URL}/tareas/destinos?${new URLSearchParams({ tipo, q })}`, { signal });
+    },
+    getDestinoTarea(id: number) {
+        return requestJson<DestinoTarea>(`${API_BASE_URL}/tareas/${id}/destino`);
+    },
+    getResponsablesTarea() {
+        return requestJson<ResponsableTarea[]>(`${API_BASE_URL}/tareas/responsables`);
+    },
+    crearTarea(datos: NuevaTarea) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(datos) });
+    },
+    asignarTarea(tarea: Tarea, responsableId: number | null) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}/responsable`, {
+            method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ responsableId, version: tarea.version })
+        });
+    },
+    cambiarEstadoTarea(tarea: Tarea, estado: EstadoTarea) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}/estado`, {
+            method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ estado, version: tarea.version })
+        });
+    },
     getCampanas(): Promise<Campana[]> {
         return requestJson(`${API_BASE_URL}/campanas`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     },

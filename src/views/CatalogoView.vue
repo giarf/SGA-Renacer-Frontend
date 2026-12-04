@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { matchesSearch } from '../utils/search';
 import { ref, onMounted, computed } from 'vue';
+import { useRoute } from 'vue-router';
 import type { CatalogoItem } from '../types';
 import { apiService } from '../api/apiService';
 import ModalEditarCatalogo from '../components/ModalEditarCatalogo.vue';
@@ -116,8 +117,11 @@ const onItemCreado = () => {
     cerrarModalRegistro();
 };
 
-onMounted(() => {
-    cargarItems();
+const route = useRoute();
+onMounted(async () => {
+    await cargarItems();
+    const vinculado = items.value.find(i => i.id === Number(route.query.registro));
+    if (vinculado) abrirModalEditar(vinculado);
 });
 </script>
 

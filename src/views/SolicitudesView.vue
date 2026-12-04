@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { canChangeResponsible, resolveCurrentResponsible } from '../auth/currentResponsible';
 import type { EntidadResumen, CatalogoItem, LineaEscaneada, SolicitudPayload } from '../types';
 import { apiService } from '../api/apiService';
@@ -18,6 +19,7 @@ const errorYo = ref<string | null>(null);
 
 // "nueva": pedir; "registradas": entregar o cancelar lo pedido.
 const vista = ref<'nueva' | 'registradas'>('registradas');
+const route = useRoute();
 const showEscaner = ref(false);
 
 type DraftItem = {
@@ -241,6 +243,7 @@ onMounted(async () => {
             v-if="vista === 'registradas'"
             :puede-entregar="esAdmin"
             :solicitante-id="esAdmin ? null : (yo?.id ?? -1)"
+            :registro-id="Number(route.query.registro) || undefined"
         />
 
         <div v-else class="form-shell">

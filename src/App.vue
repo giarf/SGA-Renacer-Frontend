@@ -7,6 +7,7 @@ import {
     ChevronDown,
     ChevronsLeft,
     ClipboardList,
+    ListTodo,
     CalendarCheck,
     HandCoins,
     HandHeart,
@@ -115,6 +116,7 @@ const navigationGroups: { title: string; items: NavigationItem[] }[] = [
     {
         title: 'Seguimiento',
         items: [
+            { key: 'tareas', to: '/tareas', label: 'Tareas', helper: 'Responsables, seguimiento e historial', icon: ListTodo, requiredGroups: DAILY_OPERATION_GROUPS },
             { key: 'usuarios', to: '/usuarios', label: 'Usuarios', helper: 'Crear accesos y permisos Authentik', icon: UserCog, requiredGroups: ADMIN_GROUPS },
             { key: 'logs', to: '/logs', label: 'Logs', helper: 'Historial y reportes', icon: ScrollText, requiredGroups: ADMIN_GROUPS },
             { key: 'dashboardAi', to: '/dashboard-ai', label: 'Dashboard AI', helper: 'Pregunta, pide cambios o adjunta fotos y planillas', icon: Sparkles, badge: 'IA', requiredGroups: DAILY_OPERATION_GROUPS }

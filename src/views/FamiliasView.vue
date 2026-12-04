@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { matchesSearch } from '../utils/search';
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import type { BeneficiarioFamilia, EntidadResumen, Familia } from '../types';
 import { apiService } from '../api/apiService';
 import { formatRutForDisplay } from '../utils/rutFormatter';
@@ -159,7 +160,12 @@ const quitarMiembro = async (miembro: BeneficiarioFamilia) => {
     }
 };
 
-onMounted(loadFamilias);
+const route = useRoute();
+onMounted(async () => {
+    await loadFamilias();
+    const vinculada = familias.value.find(f => f.id === Number(route.query.registro));
+    if (vinculada && vinculada.id !== selectedFamilia.value?.id) await selectFamilia(vinculada);
+});
 </script>
 
 <template>

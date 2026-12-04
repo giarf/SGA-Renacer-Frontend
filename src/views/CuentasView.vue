@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import type { Cuenta, CuentaPayload, CuentaMovimientosResponse } from '../types';
 import { apiService } from '../api/apiService';
 import { Plus, Pencil } from 'lucide-vue-next';
@@ -165,8 +166,11 @@ const movimientoFecha = (mov: { fecha: string }) => {
     return dateFormatter.format(parsed);
 };
 
-onMounted(() => {
-    loadCuentas();
+const route = useRoute();
+onMounted(async () => {
+    await loadCuentas();
+    const vinculada = cuentas.value.find(c => c.id === Number(route.query.registro));
+    if (vinculada) await selectCuenta(vinculada);
 });
 </script>
 

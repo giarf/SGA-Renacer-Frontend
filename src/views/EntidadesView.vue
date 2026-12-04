@@ -2,6 +2,7 @@
 import { normalizeWhatsappNumber } from '../utils/whatsapp';
 import { matchesSearch } from '../utils/search';
 import { ref, computed, onMounted, nextTick, reactive, watch, onBeforeUnmount } from 'vue';
+import { useRoute } from 'vue-router';
 import type { EntidadResumen, ActualizarEntidadPayload, ActualizarPersonaPayload, ActualizarInstitucionPayload, Etiqueta, PersonaIdentificada } from '../types';
 import { apiService } from '../api/apiService';
 import ModalCrearPersona from '../components/ModalCrearPersona.vue';
@@ -558,9 +559,21 @@ watch(activeSection, section => {
     }
 });
 
-onMounted(() => {
-    loadData();
-    loadEtiquetas();
+const route = useRoute();
+function abrirEntidadVinculada() {
+    const { persona, institucion } = route.query;
+    if (!persona && !institucion) return;
+    const entidad = (persona ? personas : instituciones).value.find(e => e.id === Number(persona ?? institucion));
+    if (entidad) {
+        activeSection.value = persona ? 'personas' : 'instituciones';
+        startEdit(entidad);
+    }
+}
+watch(() => [route.query.persona, route.query.institucion], abrirEntidadVinculada);
+
+onMounted(async () => {
+    await Promise.all([loadData(), loadEtiquetas()]);
+    abrirEntidadVinculada();
 });
 
 onBeforeUnmount(() => {

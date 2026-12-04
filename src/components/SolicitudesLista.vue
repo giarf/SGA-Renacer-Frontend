@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Ban, PackageCheck, RefreshCw } from 'lucide-vue-next';
 import type { CatalogoItem, EntidadResumen, SolicitudItemPayload, SolicitudRegistrada } from '../types';
 import { apiService } from '../api/apiService';
@@ -10,7 +10,7 @@ import { matchesSearch } from '../utils/search';
 type Filtro = 'Pendiente' | 'Entregada' | 'Cancelada' | 'todas';
 
 // Administradores ven todas y entregan; un miembro ve solo las suyas (solicitanteId) y puede cancelarlas.
-const props = withDefaults(defineProps<{ puedeEntregar?: boolean; solicitanteId?: number | null }>(), {
+const props = withDefaults(defineProps<{ puedeEntregar?: boolean; solicitanteId?: number | null; registroId?: number }>(), {
     puedeEntregar: false,
     solicitanteId: null
 });
@@ -21,7 +21,7 @@ const entidades = ref(new Map<number, EntidadResumen>());
 const cargando = ref(false);
 const error = ref<string | null>(null);
 const aviso = ref<string | null>(null);
-const filtro = ref<Filtro>('Pendiente');
+const filtro = ref<Filtro>(props.registroId ? 'todas' : 'Pendiente');
 const entregando = ref<SolicitudRegistrada | null>(null);
 const cancelandoId = ref<number | null>(null);
 
@@ -41,7 +41,8 @@ const cargar = async () => {
             apiService.getCatalogoItems(),
             apiService.getEntidades().catch(() => [] as EntidadResumen[])
         ]);
-        solicitudes.value = props.solicitanteId == null ? lista : lista.filter(s => s.solicitanteId === props.solicitanteId);
+        solicitudes.value = lista.filter(s => (props.solicitanteId == null || s.solicitanteId === props.solicitanteId)
+            && (!props.registroId || s.id === props.registroId));
         catalogo.value = new Map(items.map(item => [item.id, item]));
         entidades.value = new Map(personas.map(entidad => [entidad.id, entidad]));
     } catch (e: any) {
@@ -107,7 +108,8 @@ const alEntregar = async (egresoId: number) => {
 };
 
 defineExpose({ cargar });
-onMounted(cargar);
+watch(() => props.registroId, id => { filtro.value = id ? 'todas' : 'Pendiente'; });
+watch(() => [props.solicitanteId, props.registroId], cargar, { immediate: true });
 </script>
 
 <template>
