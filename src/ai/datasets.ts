@@ -201,7 +201,8 @@ export const DATASETS: DefinicionDataset[] = [
             { nombre: 'beneficiarioId', tipo: 'numero', descripcion: 'ID del beneficiario' },
             { nombre: 'beneficiario', tipo: 'texto', descripcion: 'Nombre del beneficiario' },
             { nombre: 'tienePadrino', tipo: 'booleano', descripcion: 'Si tiene padrino/madrina asignado' },
-            { nombre: 'padrino', tipo: 'texto', descripcion: 'Nombre del padrino/madrina' },
+            { nombre: 'padrino', tipo: 'texto', descripcion: 'Nombre del padrino/madrina principal' },
+            { nombre: 'padrinos', tipo: 'texto', descripcion: 'Todos sus padrinos/madrinas separados por coma (puede tener más de uno)' },
             ...camposPersona.map(c => (c.nombre === 'edad' ? { ...c, descripcion: 'Edad del beneficiario a la fecha de la campaña' } : c))
         ],
         cargar: async () => {
@@ -217,6 +218,7 @@ export const DATASETS: DefinicionDataset[] = [
                     beneficiario: p.beneficiario.nombreCompleto,
                     tienePadrino: Boolean(p.padrino),
                     padrino: p.padrino?.nombreCompleto ?? null,
+                    padrinos: [p.padrino, ...(p.padrinosAdicionales ?? [])].filter(a => a).map(a => a!.nombreCompleto).join(', ') || null,
                     ...columnasPersona(personas.get(p.beneficiario.id), detalle.campana.fecha)
                 };
                 detalle.columnas.forEach(columna => {

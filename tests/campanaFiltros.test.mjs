@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cumpleFiltros, describirFiltro, opcionesLista, textoFicha } from '../src/utils/campanaFiltros.ts';
+import { cumpleFiltros, describirFiltro, opcionesLista, padrinosDe, textoFicha } from '../src/utils/campanaFiltros.ts';
 
 const col = (id, tipo, clave = null, nombre = `Col ${id}`) => ({ id, nombre, tipo, clave, mensaje: '', destinatario: 'colaborador', version: 1 });
 const columnas = [
@@ -45,4 +45,12 @@ test('un filtro de una columna eliminada no restringe y se describe como tal', (
     assert.deepEqual(filtrar([f]), ['Ana', 'Beto', 'Cami']);
     assert.equal(describirFiltro(f, columnas), 'Columna eliminada: marcado');
     assert.equal(describirFiltro({ id: 'b', tipo: 'rango', columnaId: 2, desde: null, hasta: 9 }, columnas), 'Edad: hasta 9');
+});
+test('con dos padrinos, los datos del padrino muestran los de ambos y la búsqueda los encuentra', () => {
+    const doble = { ...ana, padrinosAdicionales: [{ id: 10, nombreCompleto: 'Marco', ficha: { telefono: '+56911112222' } }] };
+    assert.deepEqual(padrinosDe(doble).map(a => a.nombreCompleto), ['Carolina', 'Marco']);
+    assert.deepEqual(padrinosDe(cami), []);
+    assert.equal(textoFicha(doble, columnas[4]), '+56987654321 / +56911112222');
+    assert.ok(cumpleFiltros(doble, [{ id: 'a', tipo: 'texto', columnaId: 5, texto: '1111' }], columnas));
+    assert.equal(textoFicha(doble, columnas[1]), '7');
 });

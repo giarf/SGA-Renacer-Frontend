@@ -32,6 +32,9 @@ export function campoDe(columna: ColumnaCampana): { persona: PersonaFicha; campo
 }
 export const modoDe = (campo: CampoFicha): ModoFiltro => CAMPOS_FICHA.find(c => c.campo === campo)?.modo ?? 'texto';
 
+/** Padrino principal seguido de los adicionales. */
+export const padrinosDe = (p: ParticipanteCampana) => [...(p.padrino ? [p.padrino] : []), ...(p.padrinosAdicionales ?? [])];
+
 function fichaDe(p: ParticipanteCampana, persona: PersonaFicha): FichaCampana | null | undefined {
     return persona === 'beneficiario' ? p.beneficiario.ficha : p.padrino?.ficha;
 }
@@ -47,6 +50,10 @@ export function telefonoGestor(p: ParticipanteCampana, columna: ColumnaCampana):
 }
 /** Texto plano del dato, usado para mostrar, buscar y armar listas de opciones. */
 export function textoFicha(p: ParticipanteCampana, columna: ColumnaCampana): string {
+    // Con varios padrinos, un dato del padrino muestra el de cada uno.
+    if (campoDe(columna)?.persona === 'padrino' && (p.padrinosAdicionales?.length ?? 0) > 0) {
+        return padrinosDe(p).map(a => textoFicha({ ...p, padrino: a, padrinosAdicionales: [] }, columna)).filter(Boolean).join(' / ');
+    }
     const v = datoFicha(p, columna);
     if (v == null) return '';
     if (typeof v === 'object') return [v.nombre, v.parentesco && `(${v.parentesco})`, v.telefono].filter(Boolean).join(' ');

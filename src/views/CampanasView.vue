@@ -15,7 +15,7 @@ import type { ColumnaCampana, OpcionCampana } from '../types';
 import { matchesSearch } from '../utils/search';
 import { whatsappUrl } from '../utils/whatsapp';
 import { imprimirTabla } from '../utils/imprimirTabla';
-import { CAMPOS_FICHA, campoDe, cumpleFiltros, datoFicha, describirFiltro, etiquetaOpcionFiltro, modoDe, opcionesLista, telefonoGestor, textoFicha, type FiltroCampana, type PersonaFicha } from '../utils/campanaFiltros';
+import { CAMPOS_FICHA, padrinosDe, campoDe, cumpleFiltros, datoFicha, describirFiltro, etiquetaOpcionFiltro, modoDe, opcionesLista, telefonoGestor, textoFicha, type FiltroCampana, type PersonaFicha } from '../utils/campanaFiltros';
 import type { Campana, CampoFicha, CrearCampana, DetalleCampana, EntidadResumen, EstadoCampana, ParticipanteCampana, TipoColumnaCampana, GuardarValorCampana, ValorAsistencia, ValorCampana } from '../types';
 
 const route = useRoute();
@@ -33,7 +33,7 @@ const filtro = ref('');
 const filtros = ref<FiltroCampana[]>([]);
 /** Filtro en construcción: primero se elige qué filtrar ("padrino" o el id de una columna) y luego su condición. */
 const nuevoFiltro = ref({ objetivo: '', marcada: 'si', desde: '', hasta: '', valor: '', texto: '' });
-const modal = ref<'campana' | 'persona' | 'padrino' | 'columna' | 'mensaje' | 'quitar' | 'quitarColumna' | null>(null);
+const modal = ref<'campana' | 'persona' | 'padrino' | 'padrinoExtra' | 'columna' | 'mensaje' | 'quitar' | 'quitarColumna' | null>(null);
 const mensajeColumna = ref<ColumnaCampana | null>(null);
 const columnaAQuitar = ref<ColumnaCampana | null>(null);
 const columnaOpciones = ref<ColumnaCampana | null>(null);
@@ -60,13 +60,13 @@ const search = ref('');
 const results = ref<EntidadResumen[]>([]);
 const searching = ref(false);
 const cerrada = computed(() => detalle.value?.campana.estado === 'cerrada');
-const title = computed(() => ({ campana: 'Crear campaña', persona: 'Agregar beneficiario', padrino: 'Asignar padrino o madrina', columna: 'Agregar columna', mensaje: 'Editar mensaje para todos', quitar: 'Retirar participante', quitarColumna: 'Eliminar columna' }[modal.value ?? 'campana']));
+const title = computed(() => ({ campana: 'Crear campaña', persona: 'Agregar beneficiario', padrino: 'Asignar padrino o madrina', padrinoExtra: 'Agregar otro padrino o madrina', columna: 'Agregar columna', mensaje: 'Editar mensaje para todos', quitar: 'Retirar participante', quitarColumna: 'Eliminar columna' }[modal.value ?? 'campana']));
 const list = computed(() => campanas.value.filter(c => matchesSearch(filtro.value, c.nombre, c.descripcion)));
 const columnasFicha = computed(() => detalle.value?.columnas.filter(c => c.tipo === 'ficha') ?? []);
 const participanteVinculado = computed(() => Number(route.query.participante) || null);
 const rows = computed(() => (detalle.value?.participantes ?? []).filter(p =>
     (!participanteVinculado.value || participanteVinculado.value === p.id) &&
-    matchesSearch(filtro.value, p.beneficiario.nombreCompleto, p.padrino?.nombreCompleto, p.padrino?.gestor,
+    matchesSearch(filtro.value, p.beneficiario.nombreCompleto, ...padrinosDe(p).flatMap(a => [a.nombreCompleto, a.gestor]),
         ...columnasFicha.value.map(c => textoFicha(p, c))) &&
     cumpleFiltros(p, filtros.value, detalle.value?.columnas ?? [])));
 const checkpoints = computed(() => detalle.value?.columnas.filter(c => c.tipo === 'boolean') ?? []);
@@ -149,7 +149,7 @@ function valor(p: ParticipanteCampana, clave: string) {
     const c = detalle.value?.columnas.find(c => c.clave === clave || String(c.id) === clave);
     return c ? p.valores[String(c.id)]?.valor : null;
 }
-function padrinoCount(personaId: number) { return detalle.value?.participantes.filter(p => p.padrino?.id === personaId).length ?? 0; }
+function padrinoCount(personaId: number) { return detalle.value?.participantes.filter(p => padrinosDe(p).some(a => a.id === personaId)).length ?? 0; }
 
 async function load() {
     const currentId = id.value;
@@ -188,7 +188,7 @@ watch(search, query => {
             if (disposed || sequence !== searchSequence) return;
             results.value = data.filter(p => p.tipoEntidad === 'PersonaNatural' && (modal.value === 'persona'
                 ? !detalle.value?.participantes.some(row => row.beneficiario.id === p.id)
-                : p.id !== selected.value?.beneficiario.id)).slice(0, 20);
+                : p.id !== selected.value?.beneficiario.id && !(selected.value && padrinosDe(selected.value).some(a => a.id === p.id)))).slice(0, 20);
         } catch (e) { if (!disposed && sequence === searchSequence) modalError.value = errorText(e); }
         finally { if (!disposed && sequence === searchSequence) searching.value = false; }
     }, 250);
@@ -231,9 +231,14 @@ async function choose(personaId: number | null) {
     if (!campaignId) return;
     await mutate(async () => {
         if (kind === 'persona' && personaId) await apiService.agregarParticipanteCampana(campaignId, personaId);
+        else if (kind === 'padrinoExtra' && row && personaId) await apiService.agregarPadrinoCampana(campaignId, row.id, personaId, row.version);
         else if (row) await apiService.asignarPadrino(campaignId, row.id, personaId, row.version);
-        modal.value = null; notice.value = kind === 'persona' ? 'Beneficiario agregado.' : 'Asignación actualizada.';
+        modal.value = null; notice.value = kind === 'persona' ? 'Beneficiario agregado.' : kind === 'padrinoExtra' ? 'Padrino agregado.' : 'Asignación actualizada.';
     });
+}
+async function quitarPadrinoAdicional(row: ParticipanteCampana, padrinoId: number) {
+    const campaignId = id.value; if (!campaignId) return;
+    await mutate(async () => { await apiService.quitarPadrinoCampana(campaignId, row.id, padrinoId, row.version); notice.value = 'Padrino quitado.'; });
 }
 async function addColumn() {
     const campaignId = id.value; if (!campaignId) return;
@@ -406,6 +411,15 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                                     <span v-else class="unassigned">Sin asignar</span>
                                     <button type="button" class="icon-btn row-edit" :disabled="cerrada || working || loading" :aria-label="p.padrino ? `Cambiar padrino de ${p.beneficiario.nombreCompleto}` : `Asignar padrino a ${p.beneficiario.nombreCompleto}`" :title="p.padrino ? 'Cambiar asignación' : 'Asignar padrino / madrina'" @click="open('padrino', p)"><Pencil v-if="p.padrino" :size="13" /><Plus v-else :size="13" /></button>
                                 </div>
+                                <div v-for="a in p.padrinosAdicionales ?? []" :key="a.id" class="sponsor-cell sponsor-extra">
+                                    <div class="sponsor-info">
+                                        <span class="cell-name" :title="a.nombreCompleto">{{ a.nombreCompleto }}<span v-if="padrinoCount(a.id) > 1" class="count-badge" :title="`${padrinoCount(a.id)} beneficiarios en esta campaña`">{{ padrinoCount(a.id) }}</span></span>
+                                        <a v-if="whatsappUrl(a.telefono)" :href="whatsappUrl(a.telefono)" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${a.nombreCompleto}`"><MessageCircle :size="12" /> {{ a.telefono }}</a>
+                                        <span v-else class="muted-sm">Sin WhatsApp</span>
+                                    </div>
+                                    <button type="button" class="icon-btn row-edit no-print" :disabled="cerrada || working || loading" :aria-label="`Quitar a ${a.nombreCompleto} como padrino de ${p.beneficiario.nombreCompleto}`" title="Quitar este padrino / madrina" @click="quitarPadrinoAdicional(p, a.id)"><X :size="13" /></button>
+                                </div>
+                                <button v-if="p.padrino" type="button" class="add-sponsor row-edit no-print" :disabled="cerrada || working || loading" :aria-label="`Agregar otro padrino a ${p.beneficiario.nombreCompleto}`" @click="open('padrinoExtra', p)"><UserPlus :size="12" /> Otro padrino</button>
                             </td>
                             <td v-for="c in detalle.columnas" :key="c.id" :class="`col-${c.tipo}`">
                                 <template v-if="c.tipo === 'ficha'">
@@ -421,7 +435,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                                     <span v-else-if="textoFicha(p, c)" class="ficha-value" :title="textoFicha(p, c)">{{ textoFicha(p, c) }}</span>
                                     <span v-else class="muted-sm">—</span>
                                 </template>
-                                <CampanaMensajeCelda v-else-if="c.tipo === 'whatsapp'" :mensaje="c.mensaje" :columna-version="c.version" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :telefono="c.destinatario === 'beneficiario' ? p.beneficiario.telefono : p.padrino?.telefono" :readonly="cerrada || busy || loading" :variables="{ nombre: (c.destinatario === 'beneficiario' ? p.beneficiario.nombreCompleto : p.padrino?.nombreCompleto) ?? '', beneficiario: p.beneficiario.nombreCompleto, campana: detalle.campana.nombre, gustos: String(valor(p, 'gustos') ?? '') }" :save-value="v => saveCell(p.id, c.id, v)" />
+                                <CampanaMensajeCelda v-else-if="c.tipo === 'whatsapp'" :mensaje="c.mensaje" :columna-version="c.version" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :telefono="c.destinatario === 'beneficiario' ? p.beneficiario.telefono : p.padrino?.telefono" :readonly="cerrada || busy || loading" :variables="{ nombre: (c.destinatario === 'beneficiario' ? p.beneficiario.nombreCompleto : p.padrino?.nombreCompleto) ?? '', beneficiario: p.beneficiario.nombreCompleto, campana: detalle.campana.nombre, gustos: String(valor(p, 'gustos') ?? '') }" :destinatarios="c.destinatario === 'colaborador' ? padrinosDe(p).map(a => ({ id: a.id, nombre: a.nombreCompleto, telefono: a.telefono })) : undefined" :save-value="v => saveCell(p.id, c.id, v)" />
                                 <CampanaOpcionCelda v-else-if="c.tipo === 'select' || c.tipo === 'rating'" :columna="c" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :readonly="cerrada || busy || loading" :save-value="v => saveCell(p.id, c.id, v)" />
                                 <template v-else-if="cerrada"><span>{{ p.valores[String(c.id)]?.valor === true ? 'Sí' : p.valores[String(c.id)]?.valor === false ? 'No' : p.valores[String(c.id)]?.valor ?? '—' }}</span></template>
                                 <AsistenciaCelda v-else :persona-nombre="p.beneficiario.nombreCompleto" :columna="{ ...c, tipo: c.tipo }" :dato="p.valores[String(c.id)] as ValorAsistencia | undefined" :save-value="async v => await saveCell(p.id, c.id, v) as ValorAsistencia" :title="p.valores[String(c.id)] ? `Última actualización: ${actualizado(p.valores[String(c.id)])}` : undefined" />
@@ -454,7 +468,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
             <p v-if="modalError" role="alert" class="feedback error">{{ modalError }}</p>
             <form v-if="modal === 'mensaje' && mensajeColumna" class="dialog-form" @submit.prevent="configurarMensaje(mensajeColumna, mensajeForm)"><label>Mensaje<textarea v-model="mensajeForm" maxlength="2000" rows="8" /></label><p class="muted">{nombre}: primer nombre del destinatario · {beneficiario} · {campana} · {gustos}</p><button class="btn btn-primary" :disabled="working || loading">Guardar para todos</button></form>
             <form v-if="modal === 'campana'" class="dialog-form" @submit.prevent="create"><label>Nombre<input v-model="form.nombre" required maxlength="120" placeholder="Apadrinamiento Navidad 2026" /></label><label>Fecha de referencia<input v-model="form.fecha" type="date" required /></label><label>Descripción<textarea v-model="form.descripcion" maxlength="2000" rows="3" /></label><label>Plantilla<select v-model="form.plantilla"><option value="apadrinamiento">Apadrinamiento · regalos y agradecimientos</option><option value="personalizada">Personalizada · agregar mis columnas</option></select></label><button class="btn btn-primary" :disabled="working || loading || !form.nombre.trim()">Crear campaña</button></form>
-            <div v-else-if="modal === 'persona' || modal === 'padrino'" class="dialog-form"><p v-if="selected">Beneficiario: <strong>{{ selected.beneficiario.nombreCompleto }}</strong></p><p v-if="modal === 'padrino' && selected?.padrino" class="muted">Al cambiar de padrino, la ficha y el agradecimiento quedan pendientes de enviar al nuevo contacto.</p><label>Buscar persona<input v-model="search" placeholder="Nombre o RUT (mínimo 2 caracteres)" :disabled="working" /></label><p v-if="searching" role="status">Buscando…</p><div v-else class="person-results"><button v-for="p in results" :key="p.id" :disabled="working || loading" @click="choose(p.id)"><strong>{{ p.nombreCompleto }}</strong><span>{{ p.identificador || 'Sin RUT' }}<template v-if="modal === 'padrino'"> · {{ padrinoCount(p.id) }} beneficiario(s)</template></span><Plus :size="16" /></button><AgregarPersonaRapida v-if="search.trim().length >= 2 && !results.length" :query="search" @agregar="crearPersonaAbierto = true" /></div><button v-if="modal === 'padrino' && selected?.padrino" class="btn btn-outline" :disabled="working || loading" @click="choose(null)">Quitar padrino y dejar pendiente</button></div>
+            <div v-else-if="modal === 'persona' || modal === 'padrino' || modal === 'padrinoExtra'" class="dialog-form"><p v-if="selected">Beneficiario: <strong>{{ selected.beneficiario.nombreCompleto }}</strong></p><p v-if="modal === 'padrinoExtra' && selected?.padrino" class="muted">Ya tiene a <strong>{{ padrinosDe(selected).map(a => a.nombreCompleto).join(' y ') }}</strong>. El nuevo padrino recibirá sus propios mensajes con su nombre.</p><p v-if="modal === 'padrino' && selected?.padrino" class="muted">Al cambiar al padrino principal, la ficha y el agradecimiento quedan pendientes de enviar al nuevo contacto.<template v-if="selected.padrinosAdicionales?.length"> Si lo quitas, {{ selected.padrinosAdicionales[0]!.nombreCompleto }} pasa a ser el principal.</template></p><label>Buscar persona<input v-model="search" placeholder="Nombre o RUT (mínimo 2 caracteres)" :disabled="working" /></label><p v-if="searching" role="status">Buscando…</p><div v-else class="person-results"><button v-for="p in results" :key="p.id" :disabled="working || loading" @click="choose(p.id)"><strong>{{ p.nombreCompleto }}</strong><span>{{ p.identificador || 'Sin RUT' }}<template v-if="modal === 'padrino' || modal === 'padrinoExtra'"> · {{ padrinoCount(p.id) }} beneficiario(s)</template></span><Plus :size="16" /></button><AgregarPersonaRapida v-if="search.trim().length >= 2 && !results.length" :query="search" @agregar="crearPersonaAbierto = true" /></div><button v-if="modal === 'padrino' && selected?.padrino" class="btn btn-outline" :disabled="working || loading" @click="choose(null)">Quitar padrino y dejar pendiente</button></div>
             <form v-else-if="modal === 'columna'" class="dialog-form" @submit.prevent="addColumn">
                 <template v-if="!columnaOpciones">
                     <label>Nombre<input v-model="columna.nombre" :required="columna.tipo !== 'ficha'" maxlength="120" :placeholder="columna.tipo === 'ficha' ? nombreSugerido : ''" /></label>
@@ -547,6 +561,8 @@ th.beneficiary { z-index: 3; }
 .cell-name { display: block; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 .sponsor-cell { display: flex; align-items: flex-start; gap: .25rem; }
 .sponsor-info { flex: 1; min-width: 0; }
+.sponsor-extra { margin-top: .35rem; padding-top: .35rem; border-top: 1px dashed var(--card-border); }
+.add-sponsor { display: inline-flex; align-items: center; gap: .25rem; margin-top: .3rem; font-size: .7rem; color: var(--accent-color); }
 .row-edit, .row-delete { opacity: 0; } tr:hover .row-edit, tr:hover .row-delete, .row-edit:focus-visible, .row-delete:focus-visible { opacity: 1; }
 .unassigned { flex: 1; color: var(--text-muted); font-style: italic; }
 .count-badge { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: .35rem; padding: 0 .3rem; border-radius: 999px; background: var(--accent-color-muted); color: var(--accent-color); font-size: .65rem; font-weight: 700; vertical-align: 1px; }

@@ -412,6 +412,12 @@ export const apiService = {
     asignarPadrino(id: number, participanteId: number, padrinoId: number | null, version: number): Promise<void> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/participantes/${participanteId}/padrino`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ padrinoId, version }) });
     },
+    agregarPadrinoCampana(id: number, participanteId: number, padrinoId: number, version: number): Promise<void> {
+        return requestJson(`${API_BASE_URL}/campanas/${id}/participantes/${participanteId}/padrinos`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ padrinoId, version }) });
+    },
+    quitarPadrinoCampana(id: number, participanteId: number, padrinoId: number, version: number): Promise<void> {
+        return requestJson(`${API_BASE_URL}/campanas/${id}/participantes/${participanteId}/padrinos/${padrinoId}?version=${version}`, { method: 'DELETE' });
+    },
     quitarParticipanteCampana(id: number, participanteId: number): Promise<void> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/participantes/${participanteId}`, { method: 'DELETE' });
     },

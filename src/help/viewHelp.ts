@@ -127,7 +127,7 @@ export const viewHelp: Record<string, ViewHelp> = {
             'Marca el avance en cada columna y usa las columnas de WhatsApp para enviar mensajes.'
         ],
         tips: [
-            'Una fila por beneficiario; un mismo padrino puede apoyar a varios.',
+            'Una fila por beneficiario; un mismo padrino puede apoyar a varios y un beneficiario puede tener más de un padrino (botón “Agregar otro padrino”). Los mensajes al padrino se envían a cada uno con su nombre.',
             'Los cambios se guardan por casilla. Usa “Actualizar” para ver lo que hizo el resto del equipo.',
             'Una campaña cerrada no se puede editar; cámbiala a “Activa” para continuar.'
         ]
