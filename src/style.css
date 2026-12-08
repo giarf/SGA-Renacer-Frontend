@@ -1080,3 +1080,23 @@ dialog::backdrop {
 .list-table > tbody > tr:has(> td[colspan]):hover > td {
     background: transparent;
 }
+
+/* Environment watermark (VITE_SITIO), bottom-right, never blocks clicks. */
+.site-watermark {
+    position: fixed;
+    right: 0.6rem;
+    bottom: 0.3rem;
+    z-index: 9999;
+    pointer-events: none;
+    user-select: none;
+    font-family: var(--font-data);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    opacity: 0.55;
+}
+
+@media print {
+    .site-watermark { display: none; }
+}

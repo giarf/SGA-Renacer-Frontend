@@ -327,6 +327,8 @@ const cycleTheme = () => {
 const sidebarClasses = 'bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-[var(--card-border)]';
 const layoutClasses = 'bg-[var(--bg-base)] text-[var(--text-primary)]';
 
+const sitio = (import.meta.env.VITE_SITIO ?? '').trim();
+
 const logout = () => {
     userMenuOpen.value = false;
     authService.logout();
@@ -334,6 +336,7 @@ const logout = () => {
 </script>
 
 <template>
+    <div v-if="sitio" class="site-watermark" aria-hidden="true">sitio={{ sitio }}</div>
     <RouterView v-if="route.meta.public" />
     <div v-else class="min-h-screen flex" :class="layoutClasses">
         <a href="#contenido" class="skip-link">Saltar al contenido</a>

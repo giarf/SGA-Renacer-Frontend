@@ -11,6 +11,7 @@ interface ImportMetaEnv {
     readonly VITE_AUTHENTIK_ADMIN_GROUP?: string;
     readonly VITE_AUTHENTIK_GATE_ADMIN_GROUP?: string;
     readonly VITE_AUTHENTIK_USER_PATH?: string;
+    readonly VITE_SITIO?: string;
 }
 
 interface ImportMeta {
