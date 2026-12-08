@@ -69,11 +69,14 @@ const detallePersonas = computed(() => {
 const selectedPersonasCount = computed(() => selectedPersonaIds.value.size);
 const allVisiblePersonasSelected = computed(() => filteredPersonas.value.length > 0 && filteredPersonas.value.every(persona => selectedPersonaIds.value.has(persona.id)));
 
+// El ID sirve como código para identificar a una persona sin compartir sus datos; acepta «231» o «#231».
+const coincideId = (q: string, id: number) => /^#?\s*\d+$/.test(q.trim()) && Number(q.trim().replace(/^#\s*/, '')) === id;
+
 const filteredPersonas = computed(() => {
     const q = personaSearch.value;
     const etiquetaId = selectedEtiquetaFilter.value;
     return personas.value.filter(persona => {
-        const matchesText = matchesSearch(q, persona.nombreCompleto, persona.identificador, persona.comuna);
+        const matchesText = coincideId(q, persona.id) || matchesSearch(q, persona.nombreCompleto, persona.identificador, persona.comuna);
         const matchesEtiqueta = !etiquetaId || persona.etiquetas?.some(etiqueta => etiqueta.id === Number(etiquetaId));
         return matchesText && matchesEtiqueta;
     });
@@ -83,7 +86,7 @@ const filteredInstituciones = computed(() => {
     const q = institucionSearch.value;
     if (!q) return instituciones.value;
     return instituciones.value.filter(inst => {
-        return matchesSearch(q, inst.nombreCompleto, inst.identificador, inst.comuna);
+        return coincideId(q, inst.id) || matchesSearch(q, inst.nombreCompleto, inst.identificador, inst.comuna);
     });
 });
 const sortKey = ref<string | null>(null);
@@ -107,9 +110,13 @@ const sortedFilteredPersonas = computed(() => {
     const arr = [...filteredPersonas.value];
     if (!sortKey.value) return arr;
     arr.sort((a, b) => {
-        let valA = '';
-        let valB = '';
+        let valA: string | number = '';
+        let valB: string | number = '';
         switch (sortKey.value) {
+            case 'id':
+                valA = a.id;
+                valB = b.id;
+                break;
             case 'nombre':
                 valA = a.nombreCompleto?.toLowerCase() || '';
                 valB = b.nombreCompleto?.toLowerCase() || '';
@@ -155,9 +162,13 @@ const sortedFilteredInstituciones = computed(() => {
     const arr = [...filteredInstituciones.value];
     if (!instSortKey.value) return arr;
     arr.sort((a, b) => {
-        let valA = '';
-        let valB = '';
+        let valA: string | number = '';
+        let valB: string | number = '';
         switch (instSortKey.value) {
+            case 'id':
+                valA = a.id;
+                valB = b.id;
+                break;
             case 'nombre':
                 valA = a.nombreCompleto?.toLowerCase() || '';
                 valB = b.nombreCompleto?.toLowerCase() || '';
@@ -648,7 +659,7 @@ onBeforeUnmount(() => {
                     titulo="Personas"
                     :detalle="detallePersonas"
                     :filtros-activos="selectedEtiquetaFilter === '' ? 0 : 1"
-                    placeholder="Buscar nombre, RUT o comuna…"
+                    placeholder="Buscar ID, nombre, RUT o comuna…"
                     @limpiar="selectedEtiquetaFilter = ''"
                 >
                     <template #filtros>
@@ -711,7 +722,15 @@ onBeforeUnmount(() => {
                                     >
                                     <span class="sr-only">Seleccionar todas las personas visibles</span>
                                 </th>
-                                <th class="list-pin min-w-[220px] px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleSort('nombre')">
+                                <th class="list-pin id-col px-3 py-3 text-right cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" title="Código para identificar sin compartir datos" @click="toggleSort('id')">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <ArrowUp v-if="sortKey === 'id' && sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
+                                        <ArrowDown v-else-if="sortKey === 'id' && !sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
+                                        <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
+                                        ID
+                                    </div>
+                                </th>
+                                <th class="list-pin after-id min-w-[220px] px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleSort('nombre')">
                                     <div class="flex items-center gap-2">
                                         Persona
                                         <ArrowUp v-if="sortKey === 'nombre' && sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -749,10 +768,10 @@ onBeforeUnmount(() => {
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
                             <tr v-if="loading">
-                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">Cargando personas...</td>
+                                <td colspan="8" class="px-6 py-8 text-center text-gray-500">Cargando personas...</td>
                             </tr>
                             <tr v-else-if="filteredPersonas.length === 0">
-                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
+                                <td colspan="8" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
                             </tr>
                             <tr
                                 v-else
@@ -772,7 +791,8 @@ onBeforeUnmount(() => {
                                         @change="setPersonaSelected(persona.id, ($event.target as HTMLInputElement).checked)"
                                     >
                                 </td>
-                                <td class="list-pin min-w-[220px] px-6 py-4 text-sm">
+                                <td class="list-pin id-col px-3 py-4 text-right text-sm font-mono font-semibold tabular-nums text-[var(--text-primary)]">{{ persona.id }}</td>
+                                <td class="list-pin after-id min-w-[220px] px-6 py-4 text-sm">
                                     <div class="flex items-center gap-3">
                                         <button
                                             v-if="persona.fotoUrl"
@@ -871,13 +891,21 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="grid-shell">
-                <TablaHerramientas v-model:busqueda="institucionSearch" :tabla="tablaInstituciones" titulo="Instituciones" :detalle="`${sortedFilteredInstituciones.length} de ${institucionesCount} instituciones`" placeholder="Buscar nombre, RUT o comuna…" />
+                <TablaHerramientas v-model:busqueda="institucionSearch" :tabla="tablaInstituciones" titulo="Instituciones" :detalle="`${sortedFilteredInstituciones.length} de ${institucionesCount} instituciones`" placeholder="Buscar ID, nombre, RUT o comuna…" />
 
                 <div class="list-scroll" tabindex="0" aria-label="Listado de instituciones" role="region">
                     <table ref="tablaInstituciones" class="list-table list-pin-first">
                         <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
-                                <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleInstSort('nombre')">
+                                <th class="id-col px-3 py-3 text-right cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" title="Código para identificar sin compartir datos" @click="toggleInstSort('id')">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <ArrowUp v-if="instSortKey === 'id' && instSortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
+                                        <ArrowDown v-else-if="instSortKey === 'id' && !instSortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
+                                        <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
+                                        ID
+                                    </div>
+                                </th>
+                                <th class="list-pin after-id px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleInstSort('nombre')">
                                     <div class="flex items-center gap-2">
                                         Institución
                                         <ArrowUp v-if="instSortKey === 'nombre' && instSortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -906,10 +934,10 @@ onBeforeUnmount(() => {
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
                             <tr v-if="loading">
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">Cargando instituciones...</td>
+                                <td colspan="5" class="px-6 py-8 text-center text-gray-500">Cargando instituciones...</td>
                             </tr>
                             <tr v-else-if="filteredInstituciones.length === 0">
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
+                                <td colspan="5" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
                             </tr>
                             <tr
                                 v-else
@@ -917,7 +945,8 @@ onBeforeUnmount(() => {
                                 :key="inst.id"
                                 class="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                             >
-                                <td class="px-6 py-4 text-sm">
+                                <td class="id-col px-3 py-4 text-right text-sm font-mono font-semibold tabular-nums text-[var(--text-primary)]">{{ inst.id }}</td>
+                                <td class="list-pin after-id px-6 py-4 text-sm">
                                     <p class="font-semibold text-[var(--text-primary)]">{{ inst.nombreCompleto }}</p>
                                     <p class="text-xs text-gray-500">{{ formatRutForDisplay(inst.identificador || '') }}</p>
                                 </td>
@@ -1076,6 +1105,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.list-table { --id-width: 4.5rem; }
+.list-table > :is(thead, tbody) > tr > .id-col { width: var(--id-width); min-width: var(--id-width); max-width: var(--id-width); }
+@media screen and (min-width: 761px) {
+    .list-table .list-pin.after-id { --list-pin-offset: calc(var(--selection-width, 0px) + var(--id-width)); }
+}
 .toolbar-group .table-fingerprint { min-width: 28px; min-height: 28px; height: 28px; padding: 0 .35rem; border-radius: .35rem; border-color: transparent; }
 .toolbar-group .table-fingerprint :deep(svg) { width: 16px; height: 16px; }
 .selection-checkbox {
