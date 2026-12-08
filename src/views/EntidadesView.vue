@@ -749,7 +749,7 @@ onBeforeUnmount(() => {
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
                             <tr v-if="loading">
-                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">Cargando personas...</td>
+                                <td colspan="7" class="px-6 py-8 text-center text-gray-500" role="status">Cargando personas…</td>
                             </tr>
                             <tr v-else-if="filteredPersonas.length === 0">
                                 <td colspan="7" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
@@ -906,7 +906,7 @@ onBeforeUnmount(() => {
                         </thead>
                         <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
                             <tr v-if="loading">
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">Cargando instituciones...</td>
+                                <td colspan="4" class="px-6 py-8 text-center text-gray-500" role="status">Cargando instituciones…</td>
                             </tr>
                             <tr v-else-if="filteredInstituciones.length === 0">
                                 <td colspan="4" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>

@@ -516,7 +516,7 @@ onBeforeUnmount(() => {
 .turn { display: flex; flex-direction: column; gap: 0.9rem; }
 .question {
     align-self: flex-end; max-width: min(80%, 620px); padding: 0.7rem 1.05rem; border-radius: 1.2rem 1.2rem 0.35rem 1.2rem;
-    background: var(--accent-color); color: #fff; font-weight: 500; line-height: 1.45; white-space: pre-line; animation: fade 0.3s ease both;
+    background: var(--accent-color); color: var(--on-accent); font-weight: 500; line-height: 1.45; white-space: pre-line; animation: fade 0.3s ease both;
 }
 .steps { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .step { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--text-muted); padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--card-border); animation: fade 0.25s ease both; }
@@ -549,7 +549,7 @@ onBeforeUnmount(() => {
 .composer:focus-within { box-shadow: 0 16px 40px -14px var(--glow-a); }
 .composer textarea { flex: 1; resize: none; border: 0; background: transparent; box-shadow: none; padding: 0.55rem 0; font-size: 1rem; line-height: 1.5; max-height: 180px; }
 .composer textarea:focus { box-shadow: none; }
-.send { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center; background: var(--accent-color); color: #fff; transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease; }
+.send { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center; background: var(--accent-color); color: var(--on-accent); transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease; }
 .send:hover:not(:disabled) { background: var(--accent-color-hover); transform: translateY(-1px); }
 .send:disabled { opacity: 0.35; cursor: not-allowed; }
 .send.stop { background: var(--text-primary); color: var(--bg-card); }

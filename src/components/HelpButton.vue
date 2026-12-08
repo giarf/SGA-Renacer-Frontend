@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Info, X } from 'lucide-vue-next';
 import { viewHelp } from '../help/viewHelp';
+import { vDialogFocus } from '../utils/dialogFocus';
 
 const route = useRoute();
 const open = ref(false);
@@ -44,7 +45,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
         <Teleport to="body">
             <transition name="help-fade">
                 <div v-if="open" class="help-backdrop" @click.self="open = false">
-                    <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+                    <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" v-dialog-focus>
                         <header class="help-head">
                             <span class="help-icon"><Info :size="18" /></span>
                             <h2 id="help-title">{{ help.title }}</h2>

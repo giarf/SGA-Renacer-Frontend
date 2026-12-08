@@ -9,6 +9,7 @@ import EtiquetaChipsSelector from './EtiquetaChipsSelector.vue';
 import RegionComunaSelect from './RegionComunaSelect.vue';
 import EntidadSelector from './EntidadSelector.vue';
 import { apiService } from '../api/apiService';
+import { vDialogFocus } from '../utils/dialogFocus';
 import { formatRutForDisplay, formatRutForBackend } from '../utils/rutFormatter';
 import { X, Pencil, ChevronDown, UserRound, MapPin, ClipboardList, FingerprintPattern } from 'lucide-vue-next';
 
@@ -251,7 +252,7 @@ const save = async () => {
         v-if="isOpen"
         class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 px-4 py-6"
     >
-        <div class="edit-modal relative rounded-3xl shadow-2xl w-full" :class="{ 'edit-modal-person': entidad?.tipoEntidad === 'PersonaNatural' }" role="dialog" aria-modal="true" :aria-labelledby="`${fieldId}-title`">
+        <div class="edit-modal relative rounded-3xl shadow-2xl w-full" :class="{ 'edit-modal-person': entidad?.tipoEntidad === 'PersonaNatural' }" role="dialog" aria-modal="true" :aria-labelledby="`${fieldId}-title`" v-dialog-focus>
             <div class="edit-header flex items-start justify-between gap-4 border-b border-[var(--card-border)]">
                 <div class="flex items-center gap-3">
                     <div class="w-12 h-12 rounded-2xl bg-[var(--accent-color)]/10 text-[var(--accent-color)] flex items-center justify-center">

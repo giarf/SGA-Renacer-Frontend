@@ -153,7 +153,7 @@ onBeforeUnmount(() => { controller?.abort(); void audio?.close(); });
 .fp-root { display: contents; }
 .fp-toggle { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: .75rem; border: 1px solid var(--card-border); background: var(--bg-card); color: var(--accent-color); transition: background .15s, border-color .15s, color .15s; }
 .fp-toggle:hover { border-color: var(--accent-color); }
-.fp-toggle.active { background: var(--accent-color); border-color: var(--accent-color); color: #fff; }
+.fp-toggle.active { background: var(--accent-color); border-color: var(--accent-color); color: var(--on-accent); }
 .fp-toggle.pulse { animation: fp-pulse 1.6s ease-in-out infinite; }
 .fp-state { font-size: .8rem; font-weight: 600; color: var(--accent-color); white-space: nowrap; }
 .fp-full { flex-basis: 100%; order: 1; }

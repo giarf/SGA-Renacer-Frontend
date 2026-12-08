@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { Loader2, Minus, PackageCheck, Plus, ScanBarcode, Trash2, X } from 'lucide-vue-next';
 import type { CatalogoItem, EntidadResumen, LineaEscaneada, SolicitudRegistrada } from '../types';
 import { apiService } from '../api/apiService';
+import { vDialogFocus } from '../utils/dialogFocus';
 import { canChangeResponsible, resolveCurrentResponsible } from '../auth/currentResponsible';
 import EntidadSelector from './EntidadSelector.vue';
 import EscanerCodigos from './EscanerCodigos.vue';
@@ -132,7 +133,7 @@ onMounted(async () => {
 
 <template>
     <Teleport to="body">
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" :aria-label="`Entregar solicitud #${solicitud.id}`" v-dialog-focus>
             <div class="flex max-h-[95vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-2xl sm:rounded-2xl">
                 <div class="flex items-start justify-between gap-4 border-b border-[var(--card-border)] px-5 py-4">
                     <div class="min-w-0">

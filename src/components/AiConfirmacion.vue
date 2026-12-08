@@ -151,7 +151,7 @@ const esLista = (valor: unknown): valor is string[] => Array.isArray(valor);
 .confirm-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1.2rem; border-top: 1px solid var(--card-border); background: var(--surface-muted); }
 .hint { font-size: 0.8rem; color: var(--text-muted); }
 .buttons { display: flex; gap: 0.5rem; margin-left: auto; }
-.btn-confirm { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.25rem; border-radius: 999px; font-weight: 650; color: #fff; background: var(--accent-color); transition: background 0.15s ease, transform 0.15s ease; }
+.btn-confirm { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.25rem; border-radius: 999px; font-weight: 650; color: var(--on-accent); background: var(--accent-color); transition: background 0.15s ease, transform 0.15s ease; }
 .btn-confirm:hover { background: var(--accent-color-hover); transform: translateY(-1px); }
 .btn-confirm.danger { background: var(--eliminar); }
 .btn-confirm.danger:hover { background: color-mix(in srgb, var(--eliminar) 85%, black); }

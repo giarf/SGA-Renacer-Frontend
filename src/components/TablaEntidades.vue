@@ -53,16 +53,16 @@ const filtrar = (tipo: string) => {
   <div class="flex flex-col">
     <!-- Filters -->
     <div class="mb-4 flex space-x-2">
-        <button @click="filtrar('')" :class="`px-4 py-2 rounded ${filtroTipo === '' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border'}`">Todos</button>
-        <button @click="filtrar('PERSONA')" :class="`px-4 py-2 rounded ${filtroTipo === 'PERSONA' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border'}`">Personas</button>
-        <button @click="filtrar('INSTITUCION')" :class="`px-4 py-2 rounded ${filtroTipo === 'INSTITUCION' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border'}`">Instituciones</button>
+        <button @click="filtrar('')" :class="filtroTipo === '' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">Todos</button>
+        <button @click="filtrar('PERSONA')" :class="filtroTipo === 'PERSONA' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">Personas</button>
+        <button @click="filtrar('INSTITUCION')" :class="filtroTipo === 'INSTITUCION' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">Instituciones</button>
     </div>
 
-    <div v-if="loading" class="text-center py-4">
-        <span class="text-gray-500">Cargando datos...</span>
+    <div v-if="loading" class="state-loading" role="status" aria-live="polite">
+        Cargando datos…
     </div>
 
-    <div v-else-if="error" class="text-center py-4 text-red-600">
+    <div v-else-if="error" class="message-banner message-error" role="alert">
         {{ error }}
     </div>
 
@@ -90,6 +90,9 @@ const filtrar = (tipo: string) => {
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
+              <tr v-if="!entidades.length">
+                <td colspan="5">No hay entidades para este filtro.</td>
+              </tr>
               <tr v-for="entidad in entidades" :key="entidad.id">
                 <td class="px-6 py-4 whitespace-nowrap">
                    <span :class="`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${entidad.tipo === 'PERSONA' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`">
@@ -106,7 +109,7 @@ const filtrar = (tipo: string) => {
                   {{ entidad.email }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <a href="#" class="text-institutional-blue hover:text-blue-900" @click.prevent="handleEdit(entidad)">Editar</a>
+                  <a href="#" class="font-semibold text-accent hover:underline" @click.prevent="handleEdit(entidad)">Editar</a>
                 </td>
               </tr>
             </tbody>

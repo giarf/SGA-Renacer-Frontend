@@ -222,7 +222,7 @@ onMounted(async () => {
                 role="tab"
                 :aria-selected="vista === 'registradas'"
                 class="rounded-full border px-4 py-1.5 text-sm"
-                :class="vista === 'registradas' ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white' : 'border-[var(--card-border)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'"
+                :class="vista === 'registradas' ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--on-accent)]' : 'border-[var(--card-border)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'"
                 @click="vista = 'registradas'"
             >
                 {{ esAdmin ? 'Solicitudes' : 'Mis solicitudes' }}
@@ -232,7 +232,7 @@ onMounted(async () => {
                 role="tab"
                 :aria-selected="vista === 'nueva'"
                 class="rounded-full border px-4 py-1.5 text-sm"
-                :class="vista === 'nueva' ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white' : 'border-[var(--card-border)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'"
+                :class="vista === 'nueva' ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--on-accent)]' : 'border-[var(--card-border)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'"
                 @click="vista = 'nueva'"
             >
                 <Plus class="inline h-4 w-4" /> Nueva solicitud

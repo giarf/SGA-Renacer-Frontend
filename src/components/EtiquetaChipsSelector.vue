@@ -66,7 +66,7 @@ onMounted(loadEtiquetas);
                 type="button"
                 class="rounded-full border px-3 py-1.5 text-xs font-semibold transition"
                 :class="selectedIds.has(etiqueta.id)
-                    ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white shadow-sm'
+                    ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--on-accent)] shadow-sm'
                     : 'border-[var(--card-border)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]'"
                 @click="toggleEtiqueta(etiqueta.id)"
             >
