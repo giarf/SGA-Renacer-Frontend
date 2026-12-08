@@ -7,6 +7,7 @@ import { X, Info, CheckCircle2, ScanBarcode, Loader2, Sparkles, AlertTriangle } 
 import EscanerCodigos from './EscanerCodigos.vue';
 import { esCodigoValido } from '../utils/barcode';
 import { integerFromInput } from '../utils/integerInput';
+import { vDialogFocus } from '../utils/dialogFocus';
 
 const props = withDefaults(defineProps<{
     /** Prellenado opcional (por ejemplo desde un código escaneado). */
@@ -152,53 +153,60 @@ onMounted(() => {
 
 <template>
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[1100] p-4">
-        <div class="bg-[var(--bg-card)] text-[var(--text-primary)] rounded-2xl border border-[var(--card-border)] shadow-[var(--shadow-soft)] max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-registro-catalogo-title"
+            v-dialog-focus="() => emit('close')"
+            class="bg-[var(--bg-card)] text-[var(--text-primary)] rounded-2xl border border-[var(--card-border)] shadow-[var(--shadow-overlay)] max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+        >
             <!-- Header -->
             <div class="px-6 py-4 border-b border-[var(--card-border)] flex justify-between items-center sticky top-0 z-10 bg-[var(--bg-card)]">
-                <h3 class="text-xl font-semibold text-gray-900">Registrar Nuevo Item al Catálogo</h3>
-                <button @click="emit('close')" class="text-gray-400 hover:text-gray-600">
-                    <X class="w-6 h-6" />
+                <h3 id="modal-registro-catalogo-title" class="text-xl font-semibold text-[var(--text-primary)]">Registrar Nuevo Item al Catálogo</h3>
+                <button type="button" @click="emit('close')" class="icon-button border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]" aria-label="Cerrar">
+                    <X class="w-5 h-5" />
                 </button>
             </div>
 
             <!-- Success Message -->
-            <div v-if="success" class="mx-6 mt-4 p-4 bg-green-50 border border-green-200 rounded-md flex items-center gap-2">
-                <CheckCircle2 class="w-5 h-5 text-green-600" />
-                <p class="text-sm text-green-700 font-medium">Ítem registrado exitosamente</p>
+            <div v-if="success" role="status" class="message-banner message-success mx-6 mt-4 flex items-center gap-2">
+                <CheckCircle2 class="w-5 h-5 shrink-0" />
+                <p class="font-medium">Ítem registrado exitosamente</p>
             </div>
 
             <!-- Error Message -->
-            <div v-if="error" class="mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
-                <p class="text-sm text-red-700">{{ error }}</p>
+            <div v-if="error" role="alert" class="message-banner message-error mx-6 mt-4">
+                <p>{{ error }}</p>
             </div>
 
             <!-- Form -->
             <form @submit.prevent="submitForm" class="p-6 space-y-6">
                 <!-- Info Notice -->
-                <div class="bg-blue-50 p-4 rounded-md border border-blue-200 flex items-center gap-3">
-                    <Info class="w-5 h-5 text-blue-600" />
-                    <p class="text-sm text-blue-700">
+                <div class="flex items-center gap-3 rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--accent-color)_25%,var(--card-border))] bg-[var(--accent-color-muted)] p-4">
+                    <Info class="w-5 h-5 shrink-0 text-[var(--accent-color)]" />
+                    <p class="text-sm text-[var(--text-primary)]">
                         Los campos Stock Actual, Precio Promedio Ponderado y Valor Total Stock se inicializarán automáticamente en 0.
                     </p>
                 </div>
 
                 <!-- Nombre -->
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Nombre <span class="text-red-500">*</span>
+                    <label class="block mb-1" for="catalogo-nombre">
+                        Nombre <span class="form-required">*</span>
                     </label>
                     <input 
+                        id="catalogo-nombre"
                         v-model="formData.nombre"
                         type="text"
                         required
                         placeholder="Ej: Arroz Grano Largo"
-                        class="block w-full shadow-sm focus:ring-institutional-blue focus:border-institutional-blue sm:text-sm border-gray-300 rounded-md p-2 border"
+                        class="block w-full"
                     />
                 </div>
 
                 <!-- Código de barras -->
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1" for="catalogo-codigo">Código de barras</label>
+                    <label class="block mb-1" for="catalogo-codigo">Código de barras</label>
                     <div class="flex gap-2">
                         <input
                             id="catalogo-codigo"
@@ -210,40 +218,44 @@ onMounted(() => {
                             autocomplete="off"
                             placeholder="EAN-13, EAN-8 o UPC-A (opcional)"
                             class="compact-control flex-1 font-mono"
+                            :aria-invalid="codigoError ? 'true' : undefined"
+                            :aria-describedby="codigoError ? 'catalogo-codigo-error' : undefined"
                         />
                         <button type="button" class="btn-secondary h-10 shrink-0 px-3" @click="showEscaner = true">
                             <ScanBarcode class="h-4 w-4" /> Escanear
                         </button>
                     </div>
-                    <p v-if="codigoError" class="mt-1 text-xs text-red-600">{{ codigoError }}</p>
-                    <p v-if="buscandoCodigo" class="mt-1 flex items-center gap-1 text-xs text-gray-500">
+                    <p v-if="codigoError" id="catalogo-codigo-error" role="alert" class="field-error">{{ codigoError }}</p>
+                    <p v-if="buscandoCodigo" role="status" class="mt-1 flex items-center gap-1 text-xs text-[var(--text-muted)]">
                         <Loader2 class="h-3 w-3 animate-spin" /> Buscando sugerencias…
                     </p>
-                    <div v-else-if="itemExistente" class="mt-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+                    <div v-else-if="itemExistente" class="mt-2 flex items-start gap-2 rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--color-warning)_35%,var(--card-border))] bg-[color-mix(in_srgb,var(--color-warning)_10%,var(--bg-card))] p-2 text-xs text-[color-mix(in_srgb,var(--color-warning)_75%,var(--text-primary))]">
                         <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
                         <span>Este código ya está registrado en el catálogo como <strong>{{ itemExistente.nombre }}</strong>.</span>
                     </div>
-                    <div v-else-if="sugerenciaInfo" class="mt-2 flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-800">
+                    <div v-else-if="sugerenciaInfo" class="mt-2 flex items-center gap-2 rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--accent-color)_25%,var(--card-border))] bg-[var(--accent-color-muted)] p-2 text-xs text-[var(--text-primary)]">
                         <img v-if="sugerenciaInfo.imagenUrl" :src="sugerenciaInfo.imagenUrl" alt="" class="h-10 w-10 shrink-0 rounded object-contain bg-white" />
-                        <Sparkles v-else class="h-4 w-4 shrink-0" />
+                        <Sparkles v-else class="h-4 w-4 shrink-0 text-[var(--accent-color)]" />
                         <span>Datos sugeridos por Open Food Facts<span v-if="sugerenciaInfo.detalle"> ({{ sugerenciaInfo.detalle }})</span>. Revísalos antes de registrar.</span>
                     </div>
-                    <p v-else-if="avisoCodigo" class="mt-1 text-xs text-gray-500">{{ avisoCodigo }}</p>
+                    <p v-else-if="avisoCodigo" class="field-help">{{ avisoCodigo }}</p>
                 </div>
 
                 <!-- Categoría -->
                 <div class="relative">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Categoría <span class="text-red-500">*</span>
+                    <label class="block mb-1" for="catalogo-categoria">
+                        Categoría <span class="form-required">*</span>
                     </label>
                     <input 
+                        id="catalogo-categoria"
                         v-model="formData.categoria"
                         type="text"
                         required
                         placeholder="Escribe o selecciona una categoría"
+                        aria-describedby="catalogo-categoria-help"
                         @focus="onCategoriaFocus"
                         @blur="onCategoriaBlur"
-                        class="block w-full shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm border-gray-300 rounded-md p-2 border"
+                        class="block w-full"
                     />
                     <!-- Suggestions dropdown -->
                     <div 
@@ -259,58 +271,63 @@ onMounted(() => {
                             {{ categoria }}
                         </button>
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">
+                    <p id="catalogo-categoria-help" class="field-help">
                         Puedes escribir una nueva categoría o seleccionar una existente
                     </p>
                 </div>
 
                 <!-- Unidad de Medida -->
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Unidad de Medida Estándar <span class="text-red-500">*</span>
+                    <label class="block mb-1" for="catalogo-unidad">
+                        Unidad de Medida Estándar <span class="form-required">*</span>
                     </label>
                     <input 
+                        id="catalogo-unidad"
                         v-model="formData.unidadMedidaEstandar"
                         type="text"
                         required
                         placeholder="Ej: Kg, L, Unidad, Caja"
-                        class="block w-full shadow-sm focus:ring-institutional-blue focus:border-institutional-blue sm:text-sm border-gray-300 rounded-md p-2 border"
+                        aria-describedby="catalogo-unidad-help"
+                        class="block w-full"
                     />
-                    <p class="mt-1 text-xs text-gray-500">Esta unidad se usará en todas las operaciones con este item.</p>
+                    <p id="catalogo-unidad-help" class="field-help">Esta unidad se usará en todas las operaciones con este item.</p>
                 </div>
 
                 <!-- Precio de Referencia -->
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Precio de Referencia <span class="text-red-500">*</span>
+                    <label class="block mb-1" for="catalogo-precio">
+                        Precio de Referencia <span class="form-required">*</span>
                     </label>
                     <input 
+                        id="catalogo-precio"
                         :value="formData.precioReferencia"
                         type="text"
                         inputmode="numeric"
                         pattern="[0-9]*"
                         required
                         placeholder="0"
-                        class="block w-full shadow-sm focus:ring-institutional-blue focus:border-institutional-blue sm:text-sm border-gray-300 rounded-md p-2 border"
+                        aria-describedby="catalogo-precio-help"
+                        class="block w-full tabular"
                         @input="formData.precioReferencia = integerFromInput($event)"
                     />
-                    <p class="mt-1 text-xs text-gray-500">Precio de referencia para valorización inicial del item.</p>
+                    <p id="catalogo-precio-help" class="field-help">Precio de referencia para valorización inicial del item.</p>
                 </div>
 
                 <!-- Actions -->
-                <div class="flex justify-end gap-3 pt-4 border-t">
+                <div class="flex justify-end gap-3 pt-4 border-t border-[var(--card-border)]">
                     <button 
                         type="button"
                         @click="emit('close')"
                         :disabled="submitting"
-                        class="btn btn-ghost border border-gray-200 disabled:opacity-50"
+                        class="btn btn-secondary"
                     >
                         Cancelar
                     </button>
                     <button 
                         type="submit"
                         :disabled="submitting || success"
-                        class="btn btn-primary disabled:opacity-50"
+                        :aria-busy="submitting ? 'true' : undefined"
+                        class="btn btn-primary"
                     >
                         {{ submitting ? 'Registrando...' : success ? 'Registrado' : 'Registrar ítem' }}
                     </button>

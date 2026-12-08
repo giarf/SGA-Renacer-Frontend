@@ -548,7 +548,7 @@ onMounted(async () => {
                             >
                                 <template #locked-empty>
                                     <span v-if="resolvingResponsable">Resolviendo responsable interno...</span>
-                                    <span v-else class="text-red-600">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
+                                    <span v-else class="text-[var(--color-destructive)]">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
                                 </template>
                             </EntidadSelector>
 
@@ -561,7 +561,7 @@ onMounted(async () => {
                             />
 
                             <div v-if="showAjusteSentido" class="md:col-span-2">
-                                <label>Tipo de ajuste <span class="text-red-500">*</span></label>
+                                <label>Tipo de ajuste <span class="form-required">*</span></label>
                                 <select
                                     v-model="form.sentidoAjuste"
                                     class="mt-1 compact-control"
@@ -582,7 +582,7 @@ onMounted(async () => {
                             </div>
 
                             <div class="md:col-span-2">
-                                <label>{{ esAjuste ? 'Motivo del ajuste' : anotacionesLabel }} <span v-if="esAjuste" class="text-red-500">*</span></label>
+                                <label>{{ esAjuste ? 'Motivo del ajuste' : anotacionesLabel }} <span v-if="esAjuste" class="form-required">*</span></label>
                                 <textarea
                                     v-model="form.anotaciones"
                                     rows="2"
@@ -594,7 +594,7 @@ onMounted(async () => {
                             <template v-if="!usesItems">
                                 <div class="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <div>
-                                        <label>Monto total <span class="text-red-500">*</span></label>
+                                        <label>Monto total <span class="form-required">*</span></label>
                                         <input
                                             :value="form.montoManual"
                                             type="text"
@@ -607,7 +607,7 @@ onMounted(async () => {
                                     </div>
                                 </div>
                                 <div>
-                                    <label>{{ cuentaLabel }} <span class="text-red-500">*</span></label>
+                                    <label>{{ cuentaLabel }} <span class="form-required">*</span></label>
                                     <select
                                         v-model.number="form.cuentaOrigenId"
                                         required
@@ -620,7 +620,7 @@ onMounted(async () => {
                                     </select>
                                 </div>
                                 <div v-if="!esAjuste">
-                                    <label>Método de transferencia <span class="text-red-500">*</span></label>
+                                    <label>Método de transferencia <span class="form-required">*</span></label>
                                     <select
                                         v-model="form.metodoTransferencia"
                                         required
@@ -636,16 +636,16 @@ onMounted(async () => {
                             <section class="form-panel space-y-3">
                                 <h4 class="form-section-title">2 · Ítems</h4>
                                 <div class="relative">
-                                    <label>Buscar Ítem del Catálogo <span class="text-red-500">*</span></label>
+                                    <label>Buscar Ítem del Catálogo <span class="form-required">*</span></label>
                                     <div v-if="selectedItem" class="selected-card mt-1 flex items-center justify-between p-2.5">
                                         <div>
-                                            <p class="font-semibold text-gray-900">{{ selectedItem.nombre }}</p>
-                                            <p class="text-xs text-gray-500">
+                                            <p class="font-semibold text-[var(--text-primary)]">{{ selectedItem.nombre }}</p>
+                                            <p class="text-xs text-[var(--text-muted)]">
                                                 Stock: {{ selectedItem.stockActual ?? 0 }} | Precio PPP: {{ currency.format(roundedPpp(selectedItem)) }}
                                             </p>
-                                            <p class="text-xs text-gray-500">Unidad: {{ unitLabel(selectedItem) }}</p>
+                                            <p class="text-xs text-[var(--text-muted)]">Unidad: {{ unitLabel(selectedItem) }}</p>
                                         </div>
-                                        <button type="button" class="text-xs text-[#006d8f] hover:underline" @click="selectedItem = null">
+                                        <button type="button" class="text-xs text-[var(--accent-color)] hover:underline" @click="selectedItem = null">
                                             Cambiar
                                         </button>
                                     </div>
@@ -664,18 +664,18 @@ onMounted(async () => {
                                                 <ScanBarcode class="h-4 w-4" /> Escanear
                                             </button>
                                         </div>
-                                        <div v-if="itemLoading" class="absolute right-3 top-2.5 text-xs text-gray-400">Buscando...</div>
+                                        <div v-if="itemLoading" class="absolute right-3 top-2.5 text-xs text-[var(--text-muted)]" role="status">Buscando...</div>
                                         <ul v-if="showItemDropdown && itemResults.length > 0" class="dropdown-panel absolute z-20 mt-1 max-h-56 w-full overflow-auto">
                                             <li
                                                 v-for="item in itemResults"
                                                 :key="item.id"
                                                 @mousedown.prevent="selectItem(item)"
                                             >
-                                                <p class="text-sm font-medium text-gray-900">{{ item.nombre }}</p>
-                                                <p class="text-xs text-gray-500">
+                                                <p class="text-sm font-medium text-[var(--text-primary)]">{{ item.nombre }}</p>
+                                                <p class="text-xs text-[var(--text-muted)]">
                                                     Stock: {{ item.stockActual ?? 0 }} | Precio PPP: {{ currency.format(roundedPpp(item)) }}
                                                 </p>
-                                                <p class="text-xs text-gray-500">Unidad: {{ unitLabel(item) }}</p>
+                                                <p class="text-xs text-[var(--text-muted)]">Unidad: {{ unitLabel(item) }}</p>
                                             </li>
                                         </ul>
                                     </div>
@@ -683,7 +683,7 @@ onMounted(async () => {
 
                                 <div v-if="selectedItem" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
-                                        <label>Cantidad ({{ unitLabel(selectedItem) }}) <span class="text-red-500">*</span></label>
+                                        <label>Cantidad ({{ unitLabel(selectedItem) }}) <span class="form-required">*</span></label>
                                         <input
                                             v-model.number="itemCantidad"
                                             type="number"
@@ -720,39 +720,39 @@ onMounted(async () => {
                                 </div>
                                 <div class="list-scroll" tabindex="0" role="region" aria-label="Ítems del egreso">
                                     <table ref="tablaItems" class="list-table list-pin-first">
-                                        <thead class="bg-[var(--surface-muted)]">
+                                        <thead>
                                             <tr>
-                                                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Ítem</th>
-                                                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Cantidad</th>
-                                                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Unidad</th>
-                                                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">PPP</th>
-                                                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Subtotal</th>
-                                                <th class="no-print px-3 py-2.5"></th>
+                                                <th scope="col">Ítem</th>
+                                                <th scope="col" class="num">Cantidad</th>
+                                                <th scope="col">Unidad</th>
+                                                <th scope="col" class="num">PPP</th>
+                                                <th scope="col" class="num">Subtotal</th>
+                                                <th scope="col" class="no-print"><span class="sr-only">Acciones</span></th>
                                             </tr>
                                         </thead>
-                                        <tbody class="bg-white divide-y divide-gray-100">
-                                            <tr v-for="(detalle, index) in form.detalles" :key="`${detalle.itemCatalogoId}-${index}`" :class="{ 'bg-red-50 dark:bg-red-950/30': lineaSinStock(index) }">
-                                                <td class="px-3 py-2.5 text-sm">
+                                        <tbody>
+                                            <tr v-for="(detalle, index) in form.detalles" :key="`${detalle.itemCatalogoId}-${index}`" :class="{ 'bg-[color-mix(in_srgb,var(--color-destructive)_8%,var(--bg-card))]': lineaSinStock(index) }">
+                                                <td class="text-sm">
                                                     <p class="font-medium text-[var(--text-primary)]">{{ catalogoById.get(detalle.itemCatalogoId || 0)?.nombre || `Ítem #${detalle.itemCatalogoId}` }}</p>
-                                                    <p v-if="stockDe(detalle.itemCatalogoId) != null" class="text-xs" :class="lineaSinStock(index) ? 'font-semibold text-red-600' : 'text-[var(--text-muted)]'">
+                                                    <p v-if="stockDe(detalle.itemCatalogoId) != null" class="text-xs" :class="lineaSinStock(index) ? 'font-semibold text-[var(--color-destructive)]' : 'text-[var(--text-muted)]'">
                                                         Stock {{ stockDe(detalle.itemCatalogoId) }} {{ unitLabel(catalogoById.get(detalle.itemCatalogoId || 0) || null) }}
                                                     </p>
                                                 </td>
-                                                <td class="px-3 py-2">
+                                                <td class="num">
                                                     <CantidadStepper
                                                         v-model="detalle.cantidad"
                                                         :unidad="catalogoById.get(detalle.itemCatalogoId || 0)?.unidadMedidaEstandar"
                                                         :max="maxLinea(index)"
                                                         :invalid="lineaSinStock(index)"
                                                     />
-                                                    <p v-if="lineaConError(index)" class="mt-1 text-xs font-medium text-red-600">{{ lineaConError(index) }}</p>
+                                                    <p v-if="lineaConError(index)" class="field-error justify-end" role="alert">{{ lineaConError(index) }}</p>
                                                 </td>
-                                                <td class="px-3 py-2.5 text-sm text-gray-700">{{ unitLabel(catalogoById.get(detalle.itemCatalogoId || 0) || null) }}</td>
-                                                <td class="px-3 py-2.5 text-sm text-gray-700">{{ currency.format(resolveDetallePrice(detalle)) }}</td>
-                                                <td class="px-3 py-2.5 text-sm font-semibold text-gray-900">{{ currency.format(Number(detalle.cantidad || 0) * resolveDetallePrice(detalle)) }}</td>
-                                                <td class="px-3 py-2.5 text-right">
-                                                    <button type="button" class="inline-flex items-center justify-center px-2 py-2 rounded-md text-red-600 border border-red-200 hover:bg-red-50" @click="removeDetalle(index)">
-                                                        <Trash2 class="w-4 h-4" />
+                                                <td class="text-sm">{{ unitLabel(catalogoById.get(detalle.itemCatalogoId || 0) || null) }}</td>
+                                                <td class="num text-sm">{{ currency.format(resolveDetallePrice(detalle)) }}</td>
+                                                <td class="num text-sm font-semibold text-[var(--text-primary)]">{{ currency.format(Number(detalle.cantidad || 0) * resolveDetallePrice(detalle)) }}</td>
+                                                <td class="no-print text-right">
+                                                    <button type="button" class="icon-button min-h-8 min-w-8 text-[var(--color-destructive)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,var(--bg-card))]" aria-label="Quitar ítem" @click="removeDetalle(index)">
+                                                        <Trash2 class="w-4 h-4" aria-hidden="true" />
                                                     </button>
                                                 </td>
                                             </tr>

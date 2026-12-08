@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
 <template>
     <div class="relative">
         <label v-if="props.label" :for="inputId" class="mb-1 block text-sm font-medium text-[var(--text-primary)]">
-            {{ props.label }} <span v-if="props.required" class="text-red-500">*</span>
+            {{ props.label }} <span v-if="props.required" class="form-required">*</span>
         </label>
 
         <div v-if="props.modelValue" class="selected-card flex flex-col gap-1 p-3">
@@ -213,8 +213,8 @@ onBeforeUnmount(() => {
                 @keydown="teclado"
             />
             <div v-if="open && query.trim().length >= props.minChars" class="dropdown-panel absolute z-30 mt-1 max-h-60 w-full overflow-auto">
-                <div v-if="loading" class="p-4 text-center text-sm text-[var(--text-muted)]">Buscando...</div>
-                <div v-else-if="fallo" class="p-4 text-center text-sm text-red-600">No se pudo buscar. Revisa la conexión e inténtalo de nuevo.</div>
+                <div v-if="loading" class="p-4 text-center text-sm text-[var(--text-muted)]" role="status">Buscando...</div>
+                <div v-else-if="fallo" class="p-4 text-center text-sm text-[var(--color-destructive)]" role="alert">No se pudo buscar. Revisa la conexión e inténtalo de nuevo.</div>
                 <ul v-else-if="results.length > 0" role="listbox">
                     <!-- mousedown.prevent: elegir antes de que el blur cierre el menú -->
                     <li

@@ -97,7 +97,7 @@ onBeforeUnmount(revokePreview);
         <button
             v-if="removable && !modelValue && currentUrl"
             type="button"
-            class="photo-remove inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+            class="photo-remove inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-destructive)] hover:underline"
             aria-label="Eliminar foto de perfil"
             title="Eliminar foto"
             @click="emit('remove')"
@@ -114,7 +114,7 @@ onBeforeUnmount(revokePreview);
         <button
             v-if="modelValue"
             type="button"
-            class="photo-clear text-xs font-semibold text-red-600 hover:underline"
+            class="photo-clear text-xs font-semibold text-[var(--color-destructive)] hover:underline"
             @click="clearSelection"
         >
             Quitar selección

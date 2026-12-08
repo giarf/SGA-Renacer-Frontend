@@ -7,6 +7,7 @@ import { X, ScanBarcode } from 'lucide-vue-next';
 import EscanerCodigos from './EscanerCodigos.vue';
 import { esCodigoValido } from '../utils/barcode';
 import { integerFromInput } from '../utils/integerInput';
+import { vDialogFocus } from '../utils/dialogFocus';
 
 const props = defineProps<{
     item: CatalogoItem
@@ -121,51 +122,60 @@ onMounted(() => {
 
 <template>
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[1100] p-4">
-        <div class="bg-[var(--bg-card)] text-[var(--text-primary)] rounded-2xl border border-[var(--card-border)] shadow-[var(--shadow-soft)] max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-editar-catalogo-title"
+            v-dialog-focus="() => emit('close')"
+            class="bg-[var(--bg-card)] text-[var(--text-primary)] rounded-2xl border border-[var(--card-border)] shadow-[var(--shadow-overlay)] max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+        >
             <!-- Header -->
             <div class="px-6 py-4 border-b border-[var(--card-border)] flex justify-between items-center sticky top-0 z-10 bg-[var(--bg-card)]">
-                <h3 class="text-xl font-semibold text-gray-900">Editar Item del Catálogo</h3>
-                <button @click="emit('close')" class="text-gray-400 hover:text-gray-600">
-                    <X class="w-6 h-6" />
+                <h3 id="modal-editar-catalogo-title" class="text-xl font-semibold text-[var(--text-primary)]">Editar Item del Catálogo</h3>
+                <button type="button" @click="emit('close')" class="icon-button border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]" aria-label="Cerrar">
+                    <X class="w-5 h-5" />
                 </button>
             </div>
 
             <!-- Error Message -->
-            <div v-if="error" class="mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
-                <p class="text-sm text-red-700">{{ error }}</p>
+            <div v-if="error" role="alert" class="message-banner message-error mx-6 mt-4">
+                <p>{{ error }}</p>
             </div>
 
             <!-- Form -->
             <form @submit.prevent="submitForm" class="p-6 space-y-6">
                 <!-- Read-only fields section -->
-                <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
-                    <h4 class="text-sm font-semibold text-gray-700 uppercase mb-3">Información de Solo Lectura</h4>
+                <div class="rounded-[var(--radius-md)] border border-[var(--card-border)] bg-[var(--surface-muted)] p-4">
+                    <h4 class="mb-3 text-sm font-semibold text-[var(--text-primary)]">Información de solo lectura</h4>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-medium text-gray-500 mb-1">Stock Actual</label>
+                            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1" for="catalogo-stock-actual">Stock Actual</label>
                             <input 
+                                id="catalogo-stock-actual"
                                 type="text" 
                                 :value="item.stockActual" 
                                 disabled 
-                                class="block w-full bg-gray-100 border-gray-300 text-gray-500 rounded-md p-2 text-sm cursor-not-allowed"
+                                class="block w-full tabular text-right"
                             />
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-gray-500 mb-1">Precio Promedio Ponderado</label>
+                            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1" for="catalogo-ppp">Precio Promedio Ponderado</label>
                             <input 
+                                id="catalogo-ppp"
                                 type="text" 
                                 :value="'$' + item.precioPromedioPonderado.toLocaleString('es-CL')" 
                                 disabled 
-                                class="block w-full bg-gray-100 border-gray-300 text-gray-500 rounded-md p-2 text-sm cursor-not-allowed"
+                                class="block w-full tabular text-right"
                             />
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-gray-500 mb-1">Valor Total Stock</label>
+                            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1" for="catalogo-valor-total">Valor Total Stock</label>
                             <input 
+                                id="catalogo-valor-total"
                                 type="text" 
                                 :value="'$' + item.valorTotalStock.toLocaleString('es-CL')" 
                                 disabled 
-                                class="block w-full bg-gray-100 border-gray-300 text-gray-500 rounded-md p-2 text-sm cursor-not-allowed"
+                                class="block w-full tabular text-right"
                             />
                         </div>
                     </div>
@@ -173,24 +183,25 @@ onMounted(() => {
 
                 <!-- Editable fields section -->
                 <div class="space-y-4">
-                    <h4 class="text-sm font-semibold text-gray-700 uppercase">Campos Editables</h4>
+                    <h4 class="text-sm font-semibold text-[var(--text-primary)]">Campos editables</h4>
                     
                     <!-- Nombre -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                            Nombre <span class="text-red-500">*</span>
+                        <label class="block mb-1" for="catalogo-nombre">
+                            Nombre <span class="form-required">*</span>
                         </label>
                         <input 
+                            id="catalogo-nombre"
                             v-model="formData.nombre"
                             type="text"
                             required
-                            class="block w-full shadow-sm focus:ring-institutional-blue focus:border-institutional-blue sm:text-sm border-gray-300 rounded-md p-2 border"
+                            class="block w-full"
                         />
                     </div>
 
                 <!-- Código de barras -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1" for="catalogo-codigo">Código de barras</label>
+                        <label class="block mb-1" for="catalogo-codigo">Código de barras</label>
                         <div class="flex gap-2">
                             <input
                                 id="catalogo-codigo"
@@ -202,27 +213,31 @@ onMounted(() => {
                                 autocomplete="off"
                                 placeholder="EAN-13, EAN-8 o UPC-A (opcional)"
                                 class="compact-control flex-1 font-mono"
+                                :aria-invalid="codigoError ? 'true' : undefined"
+                                :aria-describedby="codigoError ? 'catalogo-codigo-error' : undefined"
                             />
                             <button type="button" class="btn-secondary h-10 shrink-0 px-3" @click="showEscaner = true">
                                 <ScanBarcode class="h-4 w-4" /> Escanear
                             </button>
                         </div>
-                        <p v-if="codigoError" class="mt-1 text-xs text-red-600">{{ codigoError }}</p>
+                        <p v-if="codigoError" id="catalogo-codigo-error" role="alert" class="field-error">{{ codigoError }}</p>
                     </div>
 
                     <!-- Categoría -->
                     <div class="relative">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                            Categoría <span class="text-red-500">*</span>
+                        <label class="block mb-1" for="catalogo-categoria">
+                            Categoría <span class="form-required">*</span>
                         </label>
                         <input 
-                        v-model="formData.categoria"
+                            id="catalogo-categoria"
+                            v-model="formData.categoria"
                             type="text"
                             required
                             placeholder="Escribe o selecciona una categoría"
+                            aria-describedby="catalogo-categoria-help"
                             @focus="onCategoriaFocus"
                             @blur="onCategoriaBlur"
-                            class="block w-full shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm border-gray-300 rounded-md p-2 border"
+                            class="block w-full"
                         />
                         <!-- Suggestions dropdown -->
                         <div 
@@ -238,56 +253,59 @@ onMounted(() => {
                                 {{ categoria }}
                             </button>
                         </div>
-                        <p class="mt-1 text-xs text-gray-500">
+                        <p id="catalogo-categoria-help" class="field-help">
                             Puedes escribir una nueva categoría o seleccionar una existente
                         </p>
                     </div>
 
                     <!-- Unidad de Medida -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                            Unidad de Medida Estándar <span class="text-red-500">*</span>
+                        <label class="block mb-1" for="catalogo-unidad">
+                            Unidad de Medida Estándar <span class="form-required">*</span>
                         </label>
                         <input 
+                            id="catalogo-unidad"
                             v-model="formData.unidadMedidaEstandar"
                             type="text"
                             required
                             placeholder="Ej: Kg, L, Unidad"
-                            class="block w-full shadow-sm focus:ring-institutional-blue focus:border-institutional-blue sm:text-sm border-gray-300 rounded-md p-2 border"
+                            class="block w-full"
                         />
                     </div>
 
                     <!-- Precio de Referencia -->
                     <div>
-                        <label class="flex items-baseline justify-between gap-2 text-sm font-medium text-gray-700 mb-1">
-                            <span>Precio de Referencia <span class="text-red-500">*</span></span>
+                        <label class="flex items-baseline justify-between gap-2 mb-1" for="catalogo-precio">
+                            <span>Precio de Referencia <span class="form-required">*</span></span>
                             <span v-if="precioReferenciaFecha" class="text-xs font-normal text-[var(--text-muted)]">al {{ precioReferenciaFecha }}</span>
                         </label>
                         <input 
+                            id="catalogo-precio"
                             :value="formData.precioReferencia"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
                             required
-                            class="block w-full shadow-sm focus:ring-institutional-blue focus:border-institutional-blue sm:text-sm border-gray-300 rounded-md p-2 border"
+                            class="block w-full tabular"
                             @input="formData.precioReferencia = integerFromInput($event)"
                         />
                     </div>
                 </div>
 
                 <!-- Actions -->
-                <div class="flex justify-end gap-3 pt-4 border-t">
+                <div class="flex justify-end gap-3 pt-4 border-t border-[var(--card-border)]">
                     <button 
                         type="button"
                         @click="emit('close')"
-                        class="btn btn-ghost border border-gray-200"
+                        class="btn btn-secondary"
                     >
                         Cancelar
                     </button>
                     <button 
                         type="submit"
                         :disabled="submitting"
-                        class="btn btn-primary disabled:opacity-50"
+                        :aria-busy="submitting ? 'true' : undefined"
+                        class="btn btn-primary"
                     >
                         {{ submitting ? 'Guardando...' : 'Guardar cambios' }}
                     </button>

@@ -373,7 +373,7 @@ onBeforeUnmount(clearBoletaPreview);
 
 <template>
     <div class="form-page space-y-4">
-        <div v-if="message" :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']">
+        <div v-if="message" :role="message.type === 'error' ? 'alert' : 'status'" :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']">
             {{ message.text }}
         </div>
 
@@ -394,23 +394,24 @@ onBeforeUnmount(clearBoletaPreview);
                 >
                     <template #locked-empty>
                         <span v-if="resolvingResponsable">Resolviendo responsable interno...</span>
-                        <span v-else class="text-red-600">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
+                        <span v-else class="text-[var(--color-destructive)]">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
                     </template>
                 </EntidadSelector>
             </div>
 
             <div class="grid grid-cols-1 gap-4 border-t border-[var(--card-border)] px-5 py-4 md:grid-cols-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Monto neto</label>
-                    <input :value="montoNeto" type="text" inputmode="numeric" pattern="[0-9]*" class="compact-control" @input="montoNeto = integerFromInput($event)" />
+                    <label class="block mb-1" for="compra-monto-neto">Monto neto</label>
+                    <input id="compra-monto-neto" :value="montoNeto" type="text" inputmode="numeric" pattern="[0-9]*" class="compact-control tabular" @input="montoNeto = integerFromInput($event)" />
                 </div>
                 <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Cuenta origen <span class="text-red-500">*</span>
+                    <label class="block mb-1" for="compra-cuenta">
+                        Cuenta origen <span class="form-required">*</span>
                     </label>
-                    <div v-if="cuentasLoading" class="text-sm text-gray-500 mt-2">Cargando cuentas...</div>
+                    <div v-if="cuentasLoading" role="status" class="text-sm text-[var(--text-muted)] mt-2">Cargando cuentas...</div>
                     <select
                         v-else
+                        id="compra-cuenta"
                         v-model="selectedCuentaId"
                         class="compact-control"
                         required
@@ -424,19 +425,19 @@ onBeforeUnmount(clearBoletaPreview);
 
             <div class="grid grid-cols-1 gap-4 px-5 pb-4 md:grid-cols-3">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Monto IVA</label>
-                    <input :value="montoIva" type="text" inputmode="numeric" pattern="[0-9]*" class="compact-control" @input="montoIva = integerFromInput($event)" />
+                    <label class="block mb-1" for="compra-monto-iva">Monto IVA</label>
+                    <input id="compra-monto-iva" :value="montoIva" type="text" inputmode="numeric" pattern="[0-9]*" class="compact-control tabular" @input="montoIva = integerFromInput($event)" />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Monto total ingreso</label>
-                    <input :value="currency.format(montoTotal)" type="text" class="compact-control bg-[var(--surface-muted)] text-[var(--text-muted)]" :class="{ '!border-red-400': montoNoCuadra }" readonly />
-                    <p v-if="montoNoCuadra" class="mt-1 text-xs text-red-600">
+                    <label class="block mb-1" for="compra-monto-total">Monto total ingreso</label>
+                    <input id="compra-monto-total" :value="currency.format(montoTotal)" type="text" class="compact-control tabular bg-[var(--surface-muted)] text-[var(--text-muted)]" :aria-invalid="montoNoCuadra ? 'true' : undefined" :aria-describedby="montoNoCuadra ? 'compra-monto-total-error' : undefined" readonly />
+                    <p v-if="montoNoCuadra" id="compra-monto-total-error" role="alert" class="field-error">
                         Los ítems suman {{ currency.format(montoDetalles) }}: {{ diferenciaMontoDetalles > 0 ? 'faltan' : 'sobran' }} {{ currency.format(Math.abs(diferenciaMontoDetalles)) }} en las líneas.
                     </p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Factura/Boleta</label>
-                    <input v-model="numeroFacturaBoleta" type="text" placeholder="F-0001" class="compact-control" />
+                    <label class="block mb-1" for="compra-factura">Factura/Boleta</label>
+                    <input id="compra-factura" v-model="numeroFacturaBoleta" type="text" placeholder="F-0001" class="compact-control" />
                 </div>
             </div>
 
@@ -446,7 +447,7 @@ onBeforeUnmount(clearBoletaPreview);
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
                     <button
                         type="button"
-                        class="group relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[var(--surface-muted)] ring-1 ring-[var(--card-border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/50"
+                        class="group relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[var(--surface-muted)] ring-1 ring-[var(--card-border)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent-color)_50%,transparent)]"
                         aria-label="Adjuntar boleta"
                         @click="openBoletaPicker"
                     >
@@ -474,7 +475,7 @@ onBeforeUnmount(clearBoletaPreview);
                                 <p class="truncate text-sm font-medium text-[var(--text-primary)]">{{ boletaFile.name }}</p>
                                 <p class="text-xs text-[var(--text-muted)]">{{ (boletaFile.size / 1024 / 1024).toFixed(2) }} MB</p>
                             </div>
-                            <button type="button" class="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700" @click="removeBoleta">
+                            <button type="button" class="inline-flex items-center gap-1 text-xs text-[var(--color-destructive)] hover:underline" @click="removeBoleta">
                                 <X class="w-3.5 h-3.5" />
                                 Quitar
                             </button>
@@ -497,9 +498,10 @@ onBeforeUnmount(clearBoletaPreview);
 
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div class="md:col-span-2 relative">
-                        <label class="block text-xs uppercase tracking-wide text-gray-500 mb-1">Ítem catálogo</label>
+                        <label class="block mb-1" for="compra-item-buscar">Ítem catálogo</label>
                         <div class="flex gap-2">
                             <input
+                                id="compra-item-buscar"
                                 v-model="itemQuery"
                                 type="text"
                                 placeholder="Buscar ítem..."
@@ -518,19 +520,19 @@ onBeforeUnmount(clearBoletaPreview);
                                 :key="item.id"
                                 @mousedown.prevent="selectedItem = item; itemQuery = item.nombre; itemPrecio = item.precioReferencia; showItemDropdown = false"
                             >
-                                <p class="text-sm font-medium text-gray-900">{{ item.nombre }}</p>
-                                <p class="text-xs text-gray-500">Ref: {{ currency.format(item.precioReferencia) }}</p>
+                                <p class="text-sm font-medium text-[var(--text-primary)]">{{ item.nombre }}</p>
+                                <p class="text-xs text-[var(--text-muted)]">Ref: {{ currency.format(item.precioReferencia) }}</p>
                             </li>
                         </ul>
-                        <div v-if="itemLoading" class="text-xs text-gray-400 mt-1">Buscando...</div>
+                        <div v-if="itemLoading" role="status" class="text-xs text-[var(--text-muted)] mt-1">Buscando...</div>
                     </div>
                     <div>
-                        <label class="block text-xs uppercase tracking-wide text-gray-500 mb-1">Cantidad</label>
-                        <input v-model.number="itemCantidad" type="number" min="1" class="compact-control" />
+                        <label class="block mb-1" for="compra-item-cantidad">Cantidad</label>
+                        <input id="compra-item-cantidad" v-model.number="itemCantidad" type="number" min="1" class="compact-control tabular" />
                     </div>
                     <div>
-                        <label class="block text-xs uppercase tracking-wide text-gray-500 mb-1">Precio unitario ingreso</label>
-                        <input :value="itemPrecio" type="text" inputmode="numeric" pattern="[0-9]*" class="compact-control" @input="itemPrecio = integerFromInput($event)" />
+                        <label class="block mb-1" for="compra-item-precio">Precio unitario ingreso</label>
+                        <input id="compra-item-precio" :value="itemPrecio" type="text" inputmode="numeric" pattern="[0-9]*" class="compact-control tabular" @input="itemPrecio = integerFromInput($event)" />
                     </div>
                 </div>
 
@@ -548,40 +550,40 @@ onBeforeUnmount(clearBoletaPreview);
                     <table ref="tablaItems" class="list-table list-pin-first">
                         <thead>
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Ítem</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cantidad</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Precio Unit.</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Subtotal</th>
-                                <th class="no-print px-4 py-2"></th>
+                                <th>Ítem</th>
+                                <th class="num">Cantidad</th>
+                                <th class="num">Precio Unit.</th>
+                                <th class="num">Subtotal</th>
+                                <th class="no-print"><span class="sr-only">Acciones</span></th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--card-border)]">
+                        <tbody>
                             <tr v-for="(detalle, index) in detalles" :key="`${detalle.itemCatalogoId ?? detalle.codigoBarras}-${index}`">
-                                <td class="px-4 py-3 text-sm text-gray-800">
+                                <td class="text-sm text-[var(--text-primary)]">
                                     {{ detalle.nombre }}
-                                    <span v-if="detalle.codigoBarras" class="block font-mono text-xs text-gray-500">{{ detalle.codigoBarras }}<template v-if="!detalle.itemCatalogoId"> · nuevo</template></span>
+                                    <span v-if="detalle.codigoBarras" class="block font-mono text-xs text-[var(--text-muted)]">{{ detalle.codigoBarras }}<template v-if="!detalle.itemCatalogoId"> · nuevo</template></span>
                                 </td>
-                                <td class="px-4 py-2">
+                                <td class="num">
                                     <CantidadStepper v-model="detalle.cantidad" :unidad="detalle.unidad" />
-                                    <p v-if="errorCantidad(detalle.cantidad, detalle.unidad)" class="mt-1 text-xs text-red-600">{{ errorCantidad(detalle.cantidad, detalle.unidad) }}</p>
+                                    <p v-if="errorCantidad(detalle.cantidad, detalle.unidad)" role="alert" class="field-error justify-end">{{ errorCantidad(detalle.cantidad, detalle.unidad) }}</p>
                                 </td>
-                                <td class="px-4 py-2">
+                                <td class="num">
                                     <input
                                         :value="detalle.precioUnitarioIngreso"
                                         type="text"
                                         inputmode="numeric"
                                         pattern="[0-9]*"
                                         aria-label="Precio unitario"
-                                        class="compact-control w-28"
-                                        :class="{ '!border-red-400': !(detalle.precioUnitarioIngreso > 0) }"
+                                        class="compact-control w-28 text-right tabular"
+                                        :aria-invalid="!(detalle.precioUnitarioIngreso > 0) ? 'true' : undefined"
                                         @input="detalle.precioUnitarioIngreso = integerFromInput($event)"
                                     />
                                 </td>
-                                <td class="px-4 py-3 text-sm font-semibold text-right text-gray-900">
+                                <td class="num text-sm font-semibold text-[var(--text-primary)]">
                                     {{ currency.format(detalle.cantidad * detalle.precioUnitarioIngreso) }}
                                 </td>
-                                <td class="px-4 py-3 text-right">
-                                    <button type="button" class="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700" @click="removeDetalle(index)">
+                                <td class="no-print text-right">
+                                    <button type="button" class="inline-flex items-center gap-1 text-sm text-[var(--color-destructive)] hover:underline" @click="removeDetalle(index)">
                                         <Trash2 class="w-4 h-4" />
                                         Quitar
                                     </button>
@@ -596,7 +598,8 @@ onBeforeUnmount(clearBoletaPreview);
                 <button
                     type="submit"
                     :disabled="submitting || montoNoCuadra"
-                    class="btn-primary h-10 px-5 disabled:opacity-60"
+                    :aria-busy="submitting ? 'true' : undefined"
+                    class="btn-primary h-10 px-5"
                 >
                     <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
                     Registrar compra

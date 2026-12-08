@@ -162,7 +162,7 @@ onMounted(async () => {
 
 <template>
     <div class="space-y-4">
-        <div v-if="message" :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']">
+        <div v-if="message" :role="message.type === 'error' ? 'alert' : 'status'" :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']">
             {{ message.text }}
         </div>
         <div class="form-shell">
@@ -192,7 +192,7 @@ onMounted(async () => {
                 >
                     <template #locked-empty>
                         <span v-if="resolvingResponsable">Resolviendo responsable interno...</span>
-                        <span v-else class="text-red-600">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
+                        <span v-else class="text-[var(--color-destructive)]">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
                     </template>
                 </EntidadSelector>
 
@@ -215,7 +215,7 @@ onMounted(async () => {
                         inputmode="numeric"
                         pattern="[0-9]*"
                         required
-                        class="compact-control"
+                        class="compact-control tabular"
                         @input="donationForm.monto = integerFromInput($event)"
                     >
                 </div>
@@ -235,7 +235,7 @@ onMounted(async () => {
                         Fondo destino <span class="form-required" aria-hidden="true">*</span>
                     </label>
                     <span v-else class="text-sm font-semibold">Fondo destino</span>
-                    <div v-if="fondosLoading" class="text-sm text-[var(--text-muted)]">Cargando fondos disponibles...</div>
+                    <div v-if="fondosLoading" role="status" class="text-sm text-[var(--text-muted)]">Cargando fondos disponibles...</div>
                     <template v-else>
                         <select
                             v-if="fondos.length > 0"

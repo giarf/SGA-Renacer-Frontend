@@ -70,45 +70,45 @@ const filtrar = (tipo: string) => {
       <div class="py-2 align-middle inline-block min-w-full sm:px-6 lg:px-8">
         <div class="list-scroll border-b border-[var(--card-border)] sm:rounded-lg" tabindex="0" role="region" aria-label="Listado de entidades">
           <table class="list-table list-pin-first">
-            <thead class="bg-gray-50">
+            <thead>
               <tr>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th scope="col">
                   Tipo
                 </th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th scope="col">
                   Identificador
                 </th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th scope="col">
                   Nombre
                 </th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th scope="col">
                   Email
                 </th>
-                <th scope="col" class="relative px-6 py-3">
+                <th scope="col">
                   <span class="sr-only">Editar</span>
                 </th>
               </tr>
             </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
+            <tbody>
               <tr v-if="!entidades.length">
-                <td colspan="5">No hay entidades para este filtro.</td>
+                <td colspan="5" role="status">No hay entidades para este filtro.</td>
               </tr>
               <tr v-for="entidad in entidades" :key="entidad.id">
-                <td class="px-6 py-4 whitespace-nowrap">
-                   <span :class="`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${entidad.tipo === 'PERSONA' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`">
+                <td class="whitespace-nowrap">
+                   <span :class="entidad.tipo === 'PERSONA' ? 'status-tag' : 'pill'">
                      {{ entidad.tipo }}
                    </span>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td class="whitespace-nowrap text-[var(--text-muted)]">
                   {{ entidad.identificador }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                <td class="whitespace-nowrap font-medium text-[var(--text-primary)]">
                   {{ entidad.nombreCompleto }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td class="whitespace-nowrap text-[var(--text-muted)]">
                   {{ entidad.email }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <td class="whitespace-nowrap text-right font-medium">
                   <a href="#" class="font-semibold text-accent hover:underline" @click.prevent="handleEdit(entidad)">Editar</a>
                 </td>
               </tr>

@@ -285,6 +285,7 @@ loadCurrentResponsible().finally(() => {
 
         <div 
             v-if="message" 
+            :role="message.type === 'error' ? 'alert' : 'status'"
             :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']"
         >
             {{ message.text }}
@@ -312,14 +313,14 @@ loadCurrentResponsible().finally(() => {
                 >
                     <template #locked-empty>
                         <span v-if="resolvingReceptor">Resolviendo responsable interno...</span>
-                        <span v-else class="text-red-600">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
+                        <span v-else class="text-[var(--color-destructive)]">No se encontró tu responsable interno. Debe existir una entidad con tu nombre o correo de Authentik.</span>
                     </template>
                 </EntidadSelector>
             </div>
 
             <!-- Purpose Field -->
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
+                <label class="block mb-2">
                     Propósito / Actividad Asociada
                 </label>
                 <input 
@@ -334,7 +335,7 @@ loadCurrentResponsible().finally(() => {
                 <EntidadSelector v-model="selectedGestor" label="Gestor / Responsable (opcional)" />
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label class="block mb-2">
                         Anotaciones internas
                     </label>
                     <textarea
@@ -353,18 +354,18 @@ loadCurrentResponsible().finally(() => {
             
             <!-- Item Searcher -->
             <div class="relative mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">
+                <label class="block mb-2">
                     Buscar Ítem del Catálogo
                 </label>
                 
                 <div v-if="selectedItem" class="selected-card mb-4 flex items-center justify-between p-4">
                     <div>
-                        <span class="block font-bold text-purple-700">{{ selectedItem.nombre }}</span>
-                        <span class="text-sm text-gray-600">
+                        <span class="block font-bold text-[var(--accent-color)]">{{ selectedItem.nombre }}</span>
+                        <span class="text-sm text-[var(--text-muted)]">
                             Stock actual: {{ selectedItem.stockActual }} {{ selectedItem.unidadMedidaEstandar }}
                         </span>
                     </div>
-                    <button @click="selectedItem = null" class="text-gray-500 hover:text-gray-700 text-sm underline">
+                    <button type="button" @click="selectedItem = null" class="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-sm underline">
                         Cambiar
                     </button>
                 </div>
@@ -386,7 +387,7 @@ loadCurrentResponsible().finally(() => {
                     
                     <!-- Dropdown -->
                     <div v-if="showItemDropdown && itemQuery.length >= 2" class="dropdown-panel absolute z-20 mt-1 max-h-60 w-full overflow-auto">
-                        <div v-if="loadingItems" class="p-4 text-center text-gray-500">
+                        <div v-if="loadingItems" role="status" class="p-4 text-center text-[var(--text-muted)]">
                             Buscando ítems...
                         </div>
                         <ul v-else-if="itemResults.length > 0">
@@ -395,14 +396,14 @@ loadCurrentResponsible().finally(() => {
                                 :key="item.id"
                                 @click="selectItem(item)"
                             >
-                                <p class="font-medium text-gray-900">{{ item.nombre }}</p>
-                                <p class="text-xs text-gray-500">
+                                <p class="font-medium text-[var(--text-primary)]">{{ item.nombre }}</p>
+                                <p class="text-xs text-[var(--text-muted)]">
                                     Stock: {{ item.stockActual }} {{ item.unidadMedidaEstandar }} | Precio ref: ${{ item.precioReferencia }}
                                 </p>
                             </li>
                         </ul>
                         <div v-else class="p-4 flex flex-col items-center">
-                            <p class="text-gray-500 text-sm mb-2">No se encontró el ítem.</p>
+                            <p class="text-[var(--text-muted)] text-sm mb-2">No se encontró el ítem.</p>
                             <button 
                                     @click="openCatalogoModal"
                                 type="button"
@@ -418,8 +419,8 @@ loadCurrentResponsible().finally(() => {
             <!-- Item Form (Quantity & Price) -->
             <div v-if="selectedItem" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Cantidad ({{ selectedItem.unidadMedidaEstandar || 'unidad' }}) <span class="text-red-500">*</span>
+                    <label class="block mb-1">
+                        Cantidad ({{ selectedItem.unidadMedidaEstandar || 'unidad' }}) <span class="form-required">*</span>
                     </label>
                     <input 
                         type="number" 
@@ -430,8 +431,8 @@ loadCurrentResponsible().finally(() => {
                     />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
-                        Precio por {{ selectedItem.unidadMedidaEstandar || 'unidad' }} <span class="text-red-500">*</span>
+                    <label class="block mb-1">
+                        Precio por {{ selectedItem.unidadMedidaEstandar || 'unidad' }} <span class="form-required">*</span>
                     </label>
                     <input 
                         :value="itemPrecio"
@@ -444,6 +445,7 @@ loadCurrentResponsible().finally(() => {
                 </div>
                 <div class="flex items-end">
                             <button 
+                                type="button"
                                 @click="addItemToList"
                                 class="btn-primary h-10 w-full"
                             >
@@ -462,66 +464,67 @@ loadCurrentResponsible().finally(() => {
 
             <div class="flat-table list-scroll" tabindex="0" role="region" aria-label="Bienes agregados">
                 <table ref="tablaItems" class="list-table list-pin-first">
-                    <thead class="bg-[var(--surface-muted)]">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            <th>
                                 Ítem
                             </th>
-                            <th class="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            <th class="num">
                                 Cantidad
                             </th>
-                            <th class="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            <th class="num">
                                 Precio Unit.
                             </th>
-                            <th class="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            <th class="num">
                                 Subtotal
                             </th>
-                            <th class="no-print px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            <th class="no-print text-right">
                                 Acciones
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
+                    <tbody>
                         <tr v-for="(item, index) in items" :key="index">
-                            <td class="px-4 py-2.5 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ item.nombre }}</div>
-                                <div class="text-xs text-gray-500">{{ item.categoria }} • {{ item.unidad }}<span v-if="item.codigoBarras" class="font-mono"> • {{ item.codigoBarras }}</span></div>
+                            <td class="whitespace-nowrap">
+                                <div class="text-sm font-medium text-[var(--text-primary)]">{{ item.nombre }}</div>
+                                <div class="text-xs text-[var(--text-muted)]">{{ item.categoria }} • {{ item.unidad }}<span v-if="item.codigoBarras" class="font-mono"> • {{ item.codigoBarras }}</span></div>
                             </td>
-                            <td class="px-4 py-2 whitespace-nowrap">
+                            <td class="num whitespace-nowrap">
                                 <CantidadStepper v-model="item.cantidad" :unidad="item.unidad" />
-                                <p v-if="errorCantidad(item.cantidad, item.unidad)" class="mt-1 text-xs text-red-600">{{ errorCantidad(item.cantidad, item.unidad) }}</p>
+                                <p v-if="errorCantidad(item.cantidad, item.unidad)" role="alert" class="field-error justify-end">{{ errorCantidad(item.cantidad, item.unidad) }}</p>
                             </td>
-                            <td class="px-4 py-2 whitespace-nowrap">
+                            <td class="num whitespace-nowrap">
                                 <input
                                     :value="item.precio"
                                     type="text"
                                     inputmode="numeric"
                                     pattern="[0-9]*"
                                     aria-label="Precio unitario"
-                                    class="compact-control w-28"
-                                    :class="{ '!border-red-400': !(item.precio > 0) }"
+                                    class="compact-control w-28 text-right tabular"
+                                    :aria-invalid="!(item.precio > 0) ? 'true' : undefined"
                                     @input="item.precio = integerFromInput($event)"
                                 />
                             </td>
-                            <td class="px-4 py-2.5 whitespace-nowrap text-sm font-semibold text-gray-900">
+                            <td class="num whitespace-nowrap text-sm font-semibold text-[var(--text-primary)]">
                                 ${{ (item.cantidad * item.precio).toLocaleString('es-CL') }}
                             </td>
-                            <td class="px-4 py-2.5 whitespace-nowrap text-right">
+                            <td class="no-print whitespace-nowrap text-right">
                                 <button 
+                                    type="button"
                                     @click="removeItem(index)"
-                                    class="inline-flex items-center gap-1 text-red-600 hover:text-red-800 text-xs font-medium"
+                                    class="inline-flex items-center gap-1 text-[var(--color-destructive)] hover:underline text-xs font-medium"
                                 >
                                     <Trash2 class="w-3.5 h-3.5" /> Eliminar
                                 </button>
                             </td>
                         </tr>
                     </tbody>
-                    <tfoot class="bg-[var(--surface-muted)]">
+                    <tfoot class="bg-[var(--table-head)]">
                         <tr>
-                            <td colspan="3" class="px-4 py-2.5 text-right text-sm font-bold text-gray-900">
+                            <td colspan="3" class="px-[.6rem] py-[.35rem] text-right text-sm font-bold text-[var(--text-primary)]">
                                 Total General:
                             </td>
-                            <td class="px-4 py-2.5 text-sm font-bold text-institutional-blue">
+                            <td class="num px-[.6rem] py-[.35rem] text-sm font-bold text-[var(--accent-color)]">
                                 ${{ montoTotal.toLocaleString('es-CL') }}
                             </td>
                             <td class="no-print"></td>
@@ -534,9 +537,11 @@ loadCurrentResponsible().finally(() => {
         <!-- Section 4: Submit Button -->
         <div class="form-section flex justify-end">
                 <button 
+                    type="button"
                     @click="submitDonacion"
                     :disabled="submitting"
-                    class="btn-primary h-10 px-8 disabled:opacity-50"
+                    :aria-busy="submitting ? 'true' : undefined"
+                    class="btn-primary h-10 px-8"
                 >
                     <template v-if="submitting">
                         <Loader2 class="w-5 h-5 animate-spin" />

@@ -252,10 +252,10 @@ const save = async () => {
         v-if="isOpen"
         class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 px-4 py-6"
     >
-        <div class="edit-modal relative rounded-3xl shadow-2xl w-full" :class="{ 'edit-modal-person': entidad?.tipoEntidad === 'PersonaNatural' }" role="dialog" aria-modal="true" :aria-labelledby="`${fieldId}-title`" v-dialog-focus>
+        <div class="edit-modal relative rounded-3xl shadow-2xl w-full" :class="{ 'edit-modal-person': entidad?.tipoEntidad === 'PersonaNatural' }" role="dialog" aria-modal="true" :aria-labelledby="`${fieldId}-title`" v-dialog-focus="() => emit('close')">
             <div class="edit-header flex items-start justify-between gap-4 border-b border-[var(--card-border)]">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-[var(--accent-color)]/10 text-[var(--accent-color)] flex items-center justify-center">
+                    <div class="w-12 h-12 rounded-2xl bg-[var(--accent-color-muted)] text-[var(--accent-color)] flex items-center justify-center">
                         <Pencil class="w-5 h-5" />
                     </div>
                     <div>
@@ -271,7 +271,7 @@ const save = async () => {
                 </button>
             </div>
 
-            <div v-if="error" role="alert" class="mx-6 mt-4 p-4 rounded-2xl border border-red-200 text-red-700 bg-red-50 dark:bg-red-500/10 dark:text-red-200">
+            <div v-if="error" role="alert" class="message-banner message-error mx-6 mt-4">
                 {{ error }}
             </div>
 
@@ -412,15 +412,15 @@ const save = async () => {
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Razón social *</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Razón social *</label>
                             <input v-model="institucionForm.razonSocial" required placeholder="ONG Solidaria" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Nombre fantasía</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Nombre fantasía</label>
                             <input v-model="institucionForm.nombreFantasia" placeholder="Nombre comercial" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">RUT</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">RUT</label>
                             <input
                                 v-model="institucionForm.rut"
                                 @input="handleRutInput($event, 'institucion')"
@@ -428,45 +428,45 @@ const save = async () => {
                             />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Subtipo</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Subtipo</label>
                             <input v-model="institucionForm.subtipoInstitucion" placeholder="ONG, Fundación..." />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Rubro</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Rubro</label>
                             <input v-model="institucionForm.rubro" placeholder="Asistencia social" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Nombre interno</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Nombre interno</label>
                             <input v-model="institucionForm.nombre" placeholder="Nombre corto" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Correo</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Correo</label>
                             <input v-model="institucionForm.correo" type="email" placeholder="contacto@ong.cl" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Teléfono</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Teléfono</label>
                             <PhoneInput v-model="institucionForm.telefono" :required="false" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Dirección</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Dirección</label>
                             <input v-model="institucionForm.direccion" placeholder="Av. Principal 123" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Comuna</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Comuna</label>
                             <input v-model="institucionForm.comuna" placeholder="Santiago" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Red Social</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Red Social</label>
                             <input v-model="institucionForm.redSocial" placeholder="@institucion" />
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Sector</label>
+                            <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Sector</label>
                             <input v-model="institucionForm.sector" placeholder="Sector" />
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Anotaciones</label>
+                        <label class="block text-sm font-semibold text-[var(--text-primary)] mb-1">Anotaciones</label>
                         <textarea v-model="institucionForm.anotaciones" rows="2"></textarea>
                     </div>
                 </template>
@@ -481,7 +481,7 @@ const save = async () => {
                         Cancelar
                     </button>
                     <button type="submit" class="btn btn-primary min-w-[160px]" :disabled="submitting">
-                        <span v-if="submitting" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                        <span v-if="submitting" class="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full"></span>
                         <span v-else>Guardar cambios</span>
                     </button>
                 </div>

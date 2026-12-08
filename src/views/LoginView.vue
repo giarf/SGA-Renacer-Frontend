@@ -22,7 +22,7 @@ const login = () => {
                 Accede con tu cuenta de Authentik para cargar tus permisos de operación.
             </p>
 
-            <div v-if="!authService.state.isConfigured" class="mt-6 rounded-2xl border border-amber-300/50 bg-amber-100/60 p-4 text-left text-sm text-amber-950">
+            <div v-if="!authService.state.isConfigured" class="mt-6 rounded-[var(--radius-md)] border p-4 text-sm border-[color-mix(in_srgb,var(--color-warning)_40%,var(--card-border))] bg-[color-mix(in_srgb,var(--color-warning)_10%,var(--bg-card))] text-left text-[var(--text-primary)]" role="alert">
                 Falta configurar <code>VITE_AUTHENTIK_CLIENT_ID</code>. Issuer actual:
                 <code>{{ authConfig.authority }}</code>
             </div>

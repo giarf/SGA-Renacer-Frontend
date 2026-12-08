@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, useId, watch } from 'vue';
 import { apiService } from '../api/apiService';
 import type { Comuna, Region } from '../types';
+
+const fieldId = useId();
 
 const props = defineProps<{
     region?: string;
@@ -82,8 +84,8 @@ onMounted(loadUbicaciones);
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Región</label>
-            <select v-model="selectedRegionId" class="compact-control" :disabled="loading" @change="onRegionChange">
+            <label :for="`${fieldId}-region`" class="block text-sm font-medium text-[var(--text-primary)] mb-1">Región</label>
+            <select :id="`${fieldId}-region`" v-model="selectedRegionId" class="compact-control" :disabled="loading" @change="onRegionChange">
                 <option value="">Seleccionar región...</option>
                 <option v-for="regionItem in regiones" :key="regionItem.id" :value="regionItem.id">
                     {{ regionItem.nombre }}
@@ -91,8 +93,9 @@ onMounted(loadUbicaciones);
             </select>
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Comuna</label>
+            <label :for="`${fieldId}-comuna`" class="block text-sm font-medium text-[var(--text-primary)] mb-1">Comuna</label>
             <select
+                :id="`${fieldId}-comuna`"
                 :value="props.comuna || ''"
                 class="compact-control"
                 :disabled="loading || !selectedRegionId"
@@ -107,6 +110,6 @@ onMounted(loadUbicaciones);
                 </option>
             </select>
         </div>
-        <p v-if="error" class="md:col-span-2 text-sm text-red-600">{{ error }}</p>
+        <p v-if="error" class="md:col-span-2 field-error" role="alert">{{ error }}</p>
     </div>
 </template>

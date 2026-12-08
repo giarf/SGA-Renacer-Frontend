@@ -7,6 +7,7 @@ import { apiService } from '../api/apiService';
 import type { EntidadResumen } from '../types';
 import EntidadSelector from '../components/EntidadSelector.vue';
 import TablaHerramientas from '../components/TablaHerramientas.vue';
+import { vDialogFocus } from '../utils/dialogFocus';
 
 const users = ref<ManagedAuthentikUser[]>([]);
 const loading = ref(false);
@@ -357,37 +358,37 @@ onMounted(loadUsers);
                 <button type="button" class="tool primary" @click="openCreate"><Plus :size="14" /> Nuevo usuario</button>
             </TablaHerramientas>
 
-            <div v-if="message" :class="`mx-5 mt-4 rounded-xl border px-4 py-3 text-sm ${message.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`">
+            <div v-if="message" :class="['message-banner mx-5 mt-4', message.type === 'success' ? 'message-success' : 'message-error']" :role="message.type === 'error' ? 'alert' : 'status'">
                 {{ message.text }}
             </div>
 
-            <div v-if="loading" class="grid h-64 place-items-center text-sm text-[var(--text-muted)]">
+            <div v-if="loading" class="state-loading h-64" role="status">
                 <div class="text-center">
-                    <Loader2 class="mx-auto mb-3 h-6 w-6 animate-spin" />
+                    <Loader2 class="mx-auto mb-3 h-6 w-6 animate-spin" aria-hidden="true" />
                     Cargando usuarios...
                 </div>
             </div>
 
-            <div v-else-if="!filteredUsers.length" class="grid h-64 place-items-center text-sm text-[var(--text-muted)]">
+            <div v-else-if="!filteredUsers.length" class="state-empty h-64" role="status">
                 {{ search || filtrosActivos ? 'No se encontraron resultados.' : 'No hay usuarios registrados.' }}
             </div>
 
             <div v-else class="list-scroll" tabindex="0" aria-label="Listado de usuarios" role="region">
                 <table ref="tabla" class="list-table list-pin-first">
-                    <thead class="bg-black/5 text-xs uppercase tracking-wide text-[var(--text-muted)] dark:bg-white/5">
+                    <thead>
                         <tr>
-                            <th class="px-5 py-3 text-left font-semibold">Usuario</th>
-                            <th class="px-5 py-3 text-left font-semibold">Correo</th>
-                            <th class="px-5 py-3 text-left font-semibold">Estado</th>
-                            <th class="px-5 py-3 text-left font-semibold">Último ingreso</th>
-                            <th class="px-5 py-3 text-right font-semibold no-print">Acciones</th>
+                            <th scope="col">Usuario</th>
+                            <th scope="col">Correo</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Último ingreso</th>
+                            <th scope="col" class="text-right no-print">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[var(--card-border)]">
-                        <tr v-for="user in filteredUsers" :key="user.id" class="transition hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                            <td class="px-5 py-3">
+                    <tbody>
+                        <tr v-for="user in filteredUsers" :key="user.id">
+                            <td>
                                 <div class="flex items-center gap-3">
-                                    <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#006d8f]/10 text-xs font-bold text-[#006d8f]">
+                                    <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--accent-color-muted)] text-xs font-bold text-[var(--accent-color)]">
                                         {{ initials(user) }}
                                     </div>
                                     <div class="min-w-0">
@@ -396,42 +397,42 @@ onMounted(loadUsers);
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-5 py-3 text-[var(--text-muted)]">{{ user.email || '-' }}</td>
-                            <td class="px-5 py-3">
+                            <td class="text-[var(--text-muted)]">{{ user.email || '-' }}</td>
+                            <td>
                                 <div class="flex flex-wrap gap-1.5">
-                                    <span :class="`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${user.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`">
-                                        <span :class="`h-1.5 w-1.5 rounded-full ${user.isActive ? 'bg-green-500' : 'bg-slate-400'}`" />
+                                    <span :class="['inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium', user.isActive ? 'bg-[color-mix(in_srgb,var(--color-success)_14%,var(--bg-card))] text-[color-mix(in_srgb,var(--color-success)_80%,var(--text-primary))]' : 'bg-[var(--surface-muted)] text-[var(--text-muted)]']">
+                                        <span :class="['h-1.5 w-1.5 rounded-full', user.isActive ? 'bg-[var(--color-success)]' : 'bg-[var(--text-muted)]']" aria-hidden="true" />
                                         {{ user.isActive ? 'Activo' : 'Inactivo' }}
                                     </span>
-                                    <span v-if="user.isAdmin" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700">
-                                        <Shield class="h-3 w-3" /> Admin
+                                    <span v-if="user.isAdmin" class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium bg-[color-mix(in_srgb,var(--color-warning)_14%,var(--bg-card))] text-[color-mix(in_srgb,var(--color-warning)_80%,var(--text-primary))]">
+                                        <Shield class="h-3 w-3" aria-hidden="true" /> Admin
                                     </span>
-                                    <span v-if="user.isGateAdmin" class="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2 py-1 text-xs font-medium text-cyan-700">
-                                        <DoorOpen class="h-3 w-3" /> Puerta
+                                    <span v-if="user.isGateAdmin" class="status-tag inline-flex items-center gap-1">
+                                        <DoorOpen class="h-3 w-3" aria-hidden="true" /> Puerta
                                     </span>
                                 </div>
                             </td>
-                            <td class="px-5 py-3 text-[var(--text-muted)]">{{ formattedDate(user.lastLogin) }}</td>
-                            <td class="px-5 py-3">
+                            <td class="text-[var(--text-muted)]">{{ formattedDate(user.lastLogin) }}</td>
+                            <td>
                                 <div class="flex justify-end gap-1">
-                                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] transition hover:bg-blue-50 hover:text-[#006d8f]" title="Editar" @click="openEdit(user)">
-                                        <Edit3 class="h-4 w-4" />
+                                    <button type="button" class="rounded-[var(--radius-sm)] p-2 transition disabled:opacity-50 text-[var(--text-muted)] hover:bg-[var(--accent-color-muted)] hover:text-[var(--accent-color)]" title="Editar" aria-label="Editar usuario" @click="openEdit(user)">
+                                        <Edit3 class="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] transition hover:bg-indigo-50 hover:text-indigo-600" title="Cambiar contraseña" @click="openPassword(user)">
-                                        <KeyRound class="h-4 w-4" />
+                                    <button type="button" class="rounded-[var(--radius-sm)] p-2 transition disabled:opacity-50 text-[var(--text-muted)] hover:bg-[var(--accent-color-muted)] hover:text-[var(--accent-color)]" title="Cambiar contraseña" aria-label="Cambiar contraseña" @click="openPassword(user)">
+                                        <KeyRound class="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] transition hover:bg-amber-50 hover:text-amber-600" :title="user.isActive ? 'Desactivar' : 'Activar'" :disabled="busyId === user.id" @click="toggleActive(user)">
-                                        <UserX v-if="user.isActive" class="h-4 w-4" />
-                                        <UserCheck v-else class="h-4 w-4" />
+                                    <button type="button" class="rounded-[var(--radius-sm)] p-2 transition disabled:opacity-50 text-[var(--text-muted)] hover:bg-[color-mix(in_srgb,var(--color-warning)_12%,transparent)] hover:text-[var(--color-warning)]" :title="user.isActive ? 'Desactivar' : 'Activar'" :aria-label="user.isActive ? 'Desactivar usuario' : 'Activar usuario'" :disabled="busyId === user.id" @click="toggleActive(user)">
+                                        <UserX v-if="user.isActive" class="h-4 w-4" aria-hidden="true" />
+                                        <UserCheck v-else class="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                    <button type="button" :class="`rounded-lg p-2 transition ${user.isAdmin ? 'text-amber-600 hover:bg-amber-50' : 'text-[var(--text-muted)] hover:bg-green-50 hover:text-green-600'}`" :title="user.isAdmin ? 'Quitar admin' : 'Hacer admin'" :disabled="busyId === user.id" @click="toggleAdmin(user)">
-                                        <ShieldCheck class="h-4 w-4" />
+                                    <button type="button" :class="['rounded-[var(--radius-sm)] p-2 transition disabled:opacity-50', user.isAdmin ? 'text-[var(--color-warning)] hover:bg-[color-mix(in_srgb,var(--color-warning)_12%,transparent)]' : 'text-[var(--text-muted)] hover:bg-[color-mix(in_srgb,var(--color-success)_12%,transparent)] hover:text-[var(--color-success)]']" :title="user.isAdmin ? 'Quitar admin' : 'Hacer admin'" :aria-label="user.isAdmin ? 'Quitar admin' : 'Hacer admin'" :aria-pressed="user.isAdmin" :disabled="busyId === user.id" @click="toggleAdmin(user)">
+                                        <ShieldCheck class="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                    <button type="button" :class="`rounded-lg p-2 transition ${user.isGateAdmin ? 'text-cyan-600 hover:bg-cyan-50' : 'text-[var(--text-muted)] hover:bg-cyan-50 hover:text-cyan-600'}`" :title="user.isGateAdmin ? 'Quitar admin puerta' : 'Hacer admin puerta'" :disabled="busyId === user.id" @click="toggleGateAdmin(user)">
-                                        <DoorOpen class="h-4 w-4" />
+                                    <button type="button" :class="['rounded-[var(--radius-sm)] p-2 transition disabled:opacity-50 hover:bg-[var(--accent-color-muted)] hover:text-[var(--accent-color)]', user.isGateAdmin ? 'text-[var(--accent-color)]' : 'text-[var(--text-muted)]']" :title="user.isGateAdmin ? 'Quitar admin puerta' : 'Hacer admin puerta'" :aria-label="user.isGateAdmin ? 'Quitar admin puerta' : 'Hacer admin puerta'" :aria-pressed="user.isGateAdmin" :disabled="busyId === user.id" @click="toggleGateAdmin(user)">
+                                        <DoorOpen class="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] transition hover:bg-red-50 hover:text-red-600" title="Eliminar usuario" :disabled="busyId === user.id" @click="deleteUser(user)">
-                                        <Trash2 class="h-4 w-4" />
+                                    <button type="button" class="rounded-[var(--radius-sm)] p-2 transition disabled:opacity-50 text-[var(--text-muted)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_12%,transparent)] hover:text-[var(--color-destructive)]" title="Eliminar usuario" aria-label="Eliminar usuario" :disabled="busyId === user.id" @click="deleteUser(user)">
+                                        <Trash2 class="h-4 w-4" aria-hidden="true" />
                                     </button>
                                 </div>
                             </td>
@@ -442,11 +443,11 @@ onMounted(loadUsers);
         </div>
 
         <div v-if="modalMode" class="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4">
-            <form class="w-full max-w-md rounded-2xl bg-[var(--bg-card)] shadow-2xl border border-[var(--card-border)]" @submit.prevent="saveUser">
+            <form class="w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[var(--shadow-overlay)] border border-[var(--card-border)]" role="dialog" aria-modal="true" aria-labelledby="usuario-modal-titulo" v-dialog-focus="closeUserModal" @submit.prevent="saveUser">
                 <div class="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-4">
-                    <h3 class="text-lg font-semibold">{{ modalMode === 'create' ? 'Nuevo usuario' : 'Editar usuario' }}</h3>
-                    <button type="button" class="rounded-lg p-1 text-[var(--text-muted)] hover:bg-black/5" @click="closeUserModal">
-                        <X class="h-5 w-5" />
+                    <h3 id="usuario-modal-titulo" class="text-lg font-semibold">{{ modalMode === 'create' ? 'Nuevo usuario' : 'Editar usuario' }}</h3>
+                    <button type="button" class="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]" aria-label="Cerrar" @click="closeUserModal">
+                        <X class="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
                 <div class="space-y-4 p-5">
@@ -467,18 +468,18 @@ onMounted(loadUsers);
                     <label class="block text-sm font-medium">
                         Usuario
                         <span v-if="generatingUsername" class="ml-2 text-xs font-normal text-[var(--text-muted)]">generando...</span>
-                        <input v-model="form.username" :disabled="modalMode === 'edit' || generatingUsername" :required="modalMode === 'create'" class="mt-1 disabled:bg-black/5" placeholder="Se genera al seleccionar persona" />
+                        <input v-model="form.username" :disabled="modalMode === 'edit' || generatingUsername" :required="modalMode === 'create'" class="mt-1 disabled:bg-[var(--surface-muted)]" placeholder="Se genera al seleccionar persona" />
                     </label>
                     <label v-if="modalMode === 'create'" class="block text-sm font-medium">Contraseña temporal<input v-model="form.password" type="password" minlength="8" class="mt-1" /></label>
-                    <label class="flex items-center gap-3 rounded-xl border border-[var(--card-border)] bg-black/5 p-3 text-sm text-[var(--text-primary)] dark:bg-white/5">
+                    <label class="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--card-border)] bg-[var(--surface-muted)] p-3 text-sm text-[var(--text-primary)]">
                         <input v-model="form.isAdmin" type="checkbox" class="h-4 w-4 shrink-0" />
                         <span>Pertenece a renacer-admin</span>
                     </label>
-                    <label class="flex items-center gap-3 rounded-xl border border-[var(--card-border)] bg-black/5 p-3 text-sm text-[var(--text-primary)] dark:bg-white/5">
+                    <label class="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--card-border)] bg-[var(--surface-muted)] p-3 text-sm text-[var(--text-primary)]">
                         <input v-model="form.isGateAdmin" type="checkbox" class="h-4 w-4 shrink-0" />
                         <span>Pertenece a renacer-puerta</span>
                     </label>
-                    <label v-if="modalMode === 'edit'" class="flex items-center gap-3 rounded-xl border border-[var(--card-border)] bg-black/5 p-3 text-sm text-[var(--text-primary)] dark:bg-white/5">
+                    <label v-if="modalMode === 'edit'" class="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--card-border)] bg-[var(--surface-muted)] p-3 text-sm text-[var(--text-primary)]">
                         <input v-model="form.isActive" type="checkbox" class="h-4 w-4 shrink-0" />
                         <span>Usuario activo</span>
                     </label>
@@ -494,10 +495,10 @@ onMounted(loadUsers);
         </div>
 
         <div v-if="showPasswordModal && selectedUser" class="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4">
-            <form class="w-full max-w-md rounded-2xl bg-[var(--bg-card)] shadow-2xl border border-[var(--card-border)]" @submit.prevent="savePassword">
+            <form class="w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[var(--shadow-overlay)] border border-[var(--card-border)]" role="dialog" aria-modal="true" aria-labelledby="password-modal-titulo" v-dialog-focus="closePassword" @submit.prevent="savePassword">
                 <div class="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-4">
-                    <h3 class="text-lg font-semibold">Cambiar contraseña</h3>
-                    <button type="button" class="rounded-lg p-1 text-[var(--text-muted)] hover:bg-black/5" @click="closePassword"><X class="h-5 w-5" /></button>
+                    <h3 id="password-modal-titulo" class="text-lg font-semibold">Cambiar contraseña</h3>
+                    <button type="button" class="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]" aria-label="Cerrar" @click="closePassword"><X class="h-5 w-5" aria-hidden="true" /></button>
                 </div>
                 <div class="space-y-4 p-5">
                     <p class="text-sm text-[var(--text-muted)]">Nueva contraseña temporal para <strong class="text-[var(--text-primary)]">{{ selectedUser.name || selectedUser.username }}</strong>.</p>

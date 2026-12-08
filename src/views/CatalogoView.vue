@@ -128,9 +128,9 @@ onMounted(async () => {
 <template>
     <div class="px-4 py-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
         <!-- Error Message -->
-        <div v-if="error" class="mb-6 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl">
-            <p class="text-red-700 dark:text-red-400 text-sm">{{ error }}</p>
-            <button @click="cargarItems" class="mt-2 text-sm font-medium text-red-700 dark:text-red-400 hover:underline">Reintentar</button>
+        <div v-if="error" role="alert" class="message-banner message-error mb-6">
+            <p>{{ error }}</p>
+            <button type="button" @click="cargarItems" class="mt-2 text-sm font-medium underline-offset-2 hover:underline">Reintentar</button>
         </div>
 
         <!-- Main Card Container -->
@@ -158,7 +158,7 @@ onMounted(async () => {
             </TablaHerramientas>
 
             <!-- Loading State -->
-            <div v-if="loading" class="flex flex-col items-center justify-center py-16">
+            <div v-if="loading" role="status" class="state-loading py-16">
                 <div class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--card-border)] border-t-[var(--accent-color)] mb-4"></div>
                 <p class="text-sm font-medium text-[var(--text-muted)]">Cargando catálogo...</p>
             </div>
@@ -166,9 +166,9 @@ onMounted(async () => {
             <!-- Table -->
             <div v-else-if="filteredItems.length > 0" class="list-scroll" tabindex="0" aria-label="Listado del catálogo" role="region">
                 <table ref="tabla" class="list-table list-pin-first">
-                    <thead class="bg-[var(--surface-muted)] text-[var(--text-muted)] text-xs uppercase tracking-wider font-semibold border-b border-[var(--card-border)]">
+                    <thead>
                         <tr>
-                            <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('nombre')">
+                            <th class="cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('nombre')">
                                 <div class="flex items-center gap-1.5">
                                     Nombre
                                     <ArrowUp v-if="sortColumn === 'nombre' && sortOrder === 'asc'" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -176,7 +176,7 @@ onMounted(async () => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('categoria')">
+                            <th class="cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('categoria')">
                                 <div class="flex items-center gap-1.5">
                                     Categoría
                                     <ArrowUp v-if="sortColumn === 'categoria' && sortOrder === 'asc'" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -184,10 +184,10 @@ onMounted(async () => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 text-[var(--text-muted)]">
+                            <th>
                                 Unidad
                             </th>
-                            <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('stockActual')">
+                            <th class="num cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('stockActual')">
                                 <div class="flex items-center gap-1.5 justify-end">
                                     Stock
                                     <ArrowUp v-if="sortColumn === 'stockActual' && sortOrder === 'asc'" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -195,7 +195,7 @@ onMounted(async () => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('precioReferencia')">
+                            <th class="num cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('precioReferencia')">
                                 <div class="flex items-center gap-1.5 justify-end">
                                     Precio Ref.
                                     <ArrowUp v-if="sortColumn === 'precioReferencia' && sortOrder === 'asc'" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -203,7 +203,7 @@ onMounted(async () => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('precioPromedioPonderado')">
+                            <th class="num cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('precioPromedioPonderado')">
                                 <div class="flex items-center gap-1.5 justify-end">
                                     PPM
                                     <ArrowUp v-if="sortColumn === 'precioPromedioPonderado' && sortOrder === 'asc'" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -211,7 +211,7 @@ onMounted(async () => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('valorTotalStock')">
+                            <th class="num cursor-pointer hover:text-[var(--text-primary)] transition-colors group select-none" @click="toggleSort('valorTotalStock')">
                                 <div class="flex items-center gap-1.5 justify-end">
                                     Valor Total
                                     <ArrowUp v-if="sortColumn === 'valorTotalStock' && sortOrder === 'asc'" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -219,45 +219,47 @@ onMounted(async () => {
                                     <ArrowUpDown v-else class="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />
                                 </div>
                             </th>
-                            <th class="px-5 py-4 text-center no-print">
+                            <th class="text-center no-print">
                                 Acciones
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[var(--card-border)]">
-                        <tr v-for="item in filteredItems" :key="item.id" class="hover:bg-[var(--surface-hover)] transition-colors duration-150">
-                            <td class="px-5 py-3">
+                    <tbody>
+                        <tr v-for="item in filteredItems" :key="item.id">
+                            <td>
                                 <div class="font-medium text-[var(--text-primary)]">{{ item.nombre }}</div>
                                 <div v-if="item.codigoBarras" class="font-mono text-xs text-[var(--text-muted)]">{{ item.codigoBarras }}</div>
                             </td>
-                            <td class="px-5 py-3">
-                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)]">
+                            <td>
+                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-[var(--accent-color-muted)] text-[var(--accent-color)]">
                                     {{ item.categoria }}
                                 </span>
                             </td>
-                            <td class="px-5 py-3 text-[var(--text-muted)]">
+                            <td class="text-[var(--text-muted)]">
                                 {{ item.unidadMedidaEstandar }}
                             </td>
-                            <td class="px-5 py-3 text-right">
+                            <td class="num">
                                 <span class="font-medium" :class="item.stockActual > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'">
                                     {{ item.stockActual }}
                                 </span>
                             </td>
-                            <td class="px-5 py-3 text-[var(--text-primary)] text-right">
+                            <td class="num text-[var(--text-primary)]">
                                 ${{ item.precioReferencia.toLocaleString('es-CL') }}
                                 <div v-if="item.precioReferenciaFecha" class="text-xs text-[var(--text-muted)]">{{ formatFecha(item.precioReferenciaFecha) }}</div>
                             </td>
-                            <td class="px-5 py-3 text-[var(--text-muted)] text-right">
+                            <td class="num text-[var(--text-muted)]">
                                 ${{ item.precioPromedioPonderado.toLocaleString('es-CL') }}
                             </td>
-                            <td class="px-5 py-3 font-semibold text-[var(--text-primary)] text-right">
+                            <td class="num font-semibold text-[var(--text-primary)]">
                                 ${{ item.valorTotalStock.toLocaleString('es-CL') }}
                             </td>
-                            <td class="px-5 py-3 text-center">
+                            <td class="text-center no-print">
                                 <button 
                                     @click="abrirModalEditar(item)"
-                                    class="p-2 text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--accent-color)]/10 rounded-lg transition-colors inline-flex items-center justify-center"
+                                    type="button"
+                                    class="p-2 text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--accent-color-muted)] rounded-lg transition-colors inline-flex items-center justify-center"
                                     title="Editar"
+                                    :aria-label="`Editar ${item.nombre}`"
                                 >
                                     <Pencil class="w-4 h-4" />
                                 </button>
@@ -268,11 +270,11 @@ onMounted(async () => {
             </div>
 
             <!-- Empty State -->
-            <div v-else class="flex flex-col items-center justify-center py-16 px-4 text-center">
+            <div v-else role="status" class="state-empty py-16">
                 <div class="h-12 w-12 rounded-2xl bg-[var(--surface-muted)] flex items-center justify-center mb-4 border border-[var(--card-border)]">
                     <Search class="h-6 w-6 text-[var(--text-muted)]" />
                 </div>
-                <h3 class="text-base font-semibold text-[var(--text-primary)] mb-1">No hay resultados</h3>
+                <h3>No hay resultados</h3>
                 <p class="text-sm text-[var(--text-muted)] max-w-sm">No se encontraron ítems en el catálogo que coincidan con tu búsqueda.</p>
             </div>
             

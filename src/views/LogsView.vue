@@ -11,6 +11,7 @@ import EscanerCodigos from '../components/EscanerCodigos.vue';
 import TablaHerramientas from '../components/TablaHerramientas.vue';
 import BotonImprimirTabla from '../components/BotonImprimirTabla.vue';
 import { canChangeResponsible } from '../auth/currentResponsible';
+import { vDialogFocus } from '../utils/dialogFocus';
 
 type LogRegistro = {
     key: string;
@@ -268,9 +269,9 @@ const totalFiltrado = computed(() =>
 
 const estadoClass = (estado?: string) => {
     const normalized = (estado || '').toLowerCase();
-    if (normalized === 'cerrado') return 'bg-green-100 text-green-700';
-    if (normalized === 'anulado') return 'bg-orange-100 text-orange-700';
-    return 'bg-amber-100 text-amber-700';
+    if (normalized === 'cerrado') return 'tone-success';
+    if (normalized === 'anulado') return 'tone-danger';
+    return 'tone-warning';
 };
 
 const puedeAnular = (item: LogRegistro) => isAdmin.value && !isAnulado(item.estado);
@@ -662,32 +663,32 @@ onMounted(fetchHistorial);
             </div>
 
             <div v-if="!loading && !error" class="border-y border-[var(--card-border)] py-4">
-                <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-x-6 gap-y-3 text-sm">
+                <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-x-6 gap-y-3 text-sm tabular-nums">
                     <div>
                         <p class="text-[var(--text-muted)]">Total ingresos</p>
-                        <p class="font-semibold text-gray-900 dark:text-slate-100">{{ currency.format(totalIngresosGlobal) }}</p>
+                        <p class="font-semibold text-[var(--text-primary)]">{{ currency.format(totalIngresosGlobal) }}</p>
                     </div>
                     <div>
                         <p class="text-[var(--text-muted)]">Egresos pecuniarios</p>
-                        <p class="font-semibold text-gray-900 dark:text-slate-100">{{ currency.format(totalEgresosPecuniarios) }}</p>
+                        <p class="font-semibold text-[var(--text-primary)]">{{ currency.format(totalEgresosPecuniarios) }}</p>
                     </div>
                     <div>
                         <p class="text-[var(--text-muted)]">Egresos no pecuniarios</p>
-                        <p class="font-semibold text-gray-900 dark:text-slate-100">{{ currency.format(totalEgresosNoPecuniarios) }}</p>
+                        <p class="font-semibold text-[var(--text-primary)]">{{ currency.format(totalEgresosNoPecuniarios) }}</p>
                     </div>
                     <div>
                         <p class="text-[var(--text-muted)]">Valor inventario</p>
-                        <p class="font-semibold text-gray-900 dark:text-slate-100">{{ currency.format(totalStockPppGlobal) }}</p>
+                        <p class="font-semibold text-[var(--text-primary)]">{{ currency.format(totalStockPppGlobal) }}</p>
                     </div>
                     <div>
                         <p class="text-[var(--text-muted)]">Saldo en fondos</p>
-                        <p class="font-semibold text-gray-900 dark:text-slate-100">{{ currency.format(totalFondosGlobal) }}</p>
+                        <p class="font-semibold text-[var(--text-primary)]">{{ currency.format(totalFondosGlobal) }}</p>
                     </div>
                     <div title="Ingresos − (egresos pecuniarios + egresos no pecuniarios + valor inventario + saldo en fondos)">
                         <p class="text-[var(--text-muted)]">Diferencia</p>
                         <p
                             class="font-semibold"
-                            :class="Math.abs(diferenciaIngresosVsEgresoStock) < 1 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'"
+                            :class="Math.abs(diferenciaIngresosVsEgresoStock) < 1 ? 'text-[var(--color-success)]' : 'text-[var(--color-destructive)]'"
                         >
                             {{ currency.format(diferenciaIngresosVsEgresoStock) }}
                         </p>
@@ -728,63 +729,60 @@ onMounted(fetchHistorial);
                 <button type="button" class="tool" :disabled="loading" aria-label="Actualizar historial" title="Actualizar" @click="fetchHistorial"><RefreshCw :size="14" :class="{ 'animate-spin': loading }" /></button>
             </TablaHerramientas>
 
-            <div v-if="loading" class="grid gap-3 p-3 md:grid-cols-2">
-                <div v-for="n in 4" :key="n" class="h-20 rounded-lg bg-gray-100 dark:bg-slate-800 animate-pulse"></div>
+            <div v-if="loading" class="grid gap-3 p-3 md:grid-cols-2" role="status" aria-label="Cargando historial">
+                <div v-for="n in 4" :key="n" class="skeleton !h-20 !rounded-lg"></div>
             </div>
 
-            <div v-else-if="error" class="m-3 rounded-lg border border-red-200 bg-red-50 text-red-700 px-4 py-3 text-sm">
+            <div v-else-if="error" class="message-banner message-error m-3" role="alert">
                 {{ error }}
             </div>
 
-            <div v-else-if="historialFiltrado.length === 0" class="px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400">
+            <div v-else-if="historialFiltrado.length === 0" class="state-empty" role="status">
                 No hay registros que coincidan con los filtros actuales.
             </div>
 
             <div v-else class="list-scroll" tabindex="0" aria-label="Historial de movimientos" role="region">
                 <table ref="tablaHistorial" class="list-table list-pin-first">
-                    <thead class="bg-gray-50 dark:bg-slate-800">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Fecha</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Tipo</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Descripción</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Estado</th>
-                            <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Monto</th>
-                            <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider no-print">Acción</th>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Descripción</th>
+                            <th>Estado</th>
+                            <th class="num">Monto</th>
+                            <th class="text-right no-print">Acción</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white dark:bg-slate-900 divide-y divide-gray-100 dark:divide-slate-700">
-                        <tr v-for="item in historialFiltrado" :key="item.key" :class="isAnulado(item.estado) ? 'bg-orange-50/60 dark:bg-orange-950/10' : ''">
-                            <td class="px-4 py-3 text-sm text-gray-800 dark:text-slate-100 whitespace-nowrap">
+                    <tbody>
+                        <tr v-for="item in historialFiltrado" :key="item.key" :class="{ 'row-anulado': isAnulado(item.estado) }">
+                            <td class="whitespace-nowrap text-[var(--text-primary)]">
                                 <div class="inline-flex items-center gap-2">
-                                    <Clock3 class="w-3.5 h-3.5 text-[#006d8f]" />
+                                    <Clock3 class="w-3.5 h-3.5 text-[var(--accent-color)]" aria-hidden="true" />
                                     {{ formatFecha(item.fecha) }}
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-slate-200 whitespace-nowrap">
+                            <td class="whitespace-nowrap text-[var(--text-primary)]">
                                 {{ tipoLabels[item.tipo] ?? item.tipo }}
                             </td>
-                            <td class="px-4 py-3 text-sm text-gray-600 dark:text-slate-300 min-w-[320px]">
+                            <td class="text-[var(--text-muted)] min-w-[320px]">
                                 {{ item.descripcion || 'Sin descripción' }}
                             </td>
-                            <td class="px-4 py-3 text-sm whitespace-nowrap">
-                                <span
-                                    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                    :class="estadoClass(item.estado)"
-                                >
+                            <td class="whitespace-nowrap">
+                                <span class="status-tag" :class="estadoClass(item.estado)">
                                     {{ item.estado || 'Sin estado' }}
                                 </span>
                             </td>
                             <td
-                                class="px-4 py-3 text-sm font-semibold text-right whitespace-nowrap"
-                                :class="item.movimiento === 'egreso' ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-slate-100'"
+                                class="num font-semibold whitespace-nowrap"
+                                :class="item.movimiento === 'egreso' ? 'text-[var(--color-destructive)]' : 'text-[var(--text-primary)]'"
                             >
                                 {{ item.movimiento === 'egreso' ? `-${currency.format(item.montoTotal || 0)}` : currency.format(item.montoTotal || 0) }}
                             </td>
-                            <td class="px-4 py-3 text-right whitespace-nowrap no-print">
+                            <td class="text-right whitespace-nowrap no-print">
                                 <button
                                     v-if="!isAnulado(item.estado)"
                                     type="button"
-                                    class="mr-2 inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    class="btn btn-secondary btn-sm mr-2"
                                     :disabled="editLoadingKey === item.key"
                                     @click="abrirEditarRegistro(item)"
                                 >
@@ -795,7 +793,7 @@ onMounted(fetchHistorial);
                                 <button
                                     v-if="puedeAnular(item)"
                                     type="button"
-                                    class="inline-flex items-center gap-1.5 rounded-md border border-orange-200 px-2.5 py-1.5 text-xs font-medium text-orange-700 hover:bg-orange-50 disabled:opacity-60"
+                                    class="btn btn-sm btn-danger-outline"
                                     :disabled="anulandoKey === item.key"
                                     @click="anularRegistro(item)"
                                 >
@@ -803,7 +801,7 @@ onMounted(fetchHistorial);
                                     <Ban v-else class="w-3.5 h-3.5" />
                                     {{ anulandoKey === item.key ? 'Anulando...' : 'Anular' }}
                                 </button>
-                                <span v-else-if="isAnulado(item.estado)" class="text-xs text-gray-400 dark:text-slate-500">Anulado</span>
+                                <span v-else-if="isAnulado(item.estado)" class="text-xs text-[var(--text-muted)]">Anulado</span>
                             </td>
                         </tr>
                     </tbody>
@@ -817,7 +815,9 @@ onMounted(fetchHistorial);
 
                 <div
                     v-if="boletaStatus"
-                    :class="boletaStatus.type === 'success' ? 'rounded-md border border-green-200 bg-green-50 text-green-700 px-3 py-2 text-xs' : 'rounded-md border border-red-200 bg-red-50 text-red-700 px-3 py-2 text-xs'"
+                    class="message-banner !px-3 !py-2 !text-xs"
+                    :class="boletaStatus.type === 'success' ? 'message-success' : 'message-error'"
+                    :role="boletaStatus.type === 'success' ? 'status' : 'alert'"
                 >
                     {{ boletaStatus.text }}
                 </div>
@@ -845,53 +845,51 @@ onMounted(fetchHistorial);
                         </div>
                     </template>
                 </TablaHerramientas>
-                <div v-if="loading" class="px-4 py-6 text-sm text-gray-500 dark:text-slate-400">Cargando compras...</div>
+                <div v-if="loading" class="state-loading" role="status">Cargando compras...</div>
                 <div
                     v-else-if="comprasVisibles.length === 0"
-                    class="px-4 py-6 text-sm text-gray-500 dark:text-slate-400 text-center"
+                    class="state-empty"
+                    role="status"
                 >
                     {{ comprasOrdenadas.length ? 'No hay compras que coincidan con los filtros.' : 'No hay compras disponibles.' }}
                 </div>
                 <div v-else class="list-scroll" tabindex="0" aria-label="Historial de ingresos" role="region">
                     <table ref="tablaCompras" class="list-table list-pin-first">
-                        <thead class="bg-gray-50 dark:bg-slate-800">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Fecha</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Ingreso</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Documento</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Monto</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider">Boleta</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wider no-print">Acción</th>
+                                <th>Fecha</th>
+                                <th>Ingreso</th>
+                                <th>Documento</th>
+                                <th class="num">Monto</th>
+                                <th>Boleta</th>
+                                <th class="text-right no-print">Acción</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white dark:bg-slate-900 divide-y divide-gray-100 dark:divide-slate-700">
+                        <tbody>
                             <tr v-for="compra in comprasVisibles" :key="compra.idIngreso">
-                                <td class="px-4 py-2 text-sm text-gray-700 dark:text-slate-200 whitespace-nowrap">{{ formatFecha(compra.fecha) }}</td>
-                                <td class="px-4 py-2 text-sm text-gray-900 dark:text-slate-100 font-semibold whitespace-nowrap">#{{ compra.idIngreso }}</td>
-                                <td class="px-4 py-2 text-sm text-gray-600 dark:text-slate-300">
+                                <td class="text-[var(--text-primary)] whitespace-nowrap">{{ formatFecha(compra.fecha) }}</td>
+                                <td class="text-[var(--text-primary)] font-semibold whitespace-nowrap">#{{ compra.idIngreso }}</td>
+                                <td class="text-[var(--text-muted)]">
                                     {{ compra.numeroFacturaBoleta || (compra.tieneBoleta ? 'Boleta adjunta' : 'Sin documento') }}
                                 </td>
-                                <td class="px-4 py-2 text-sm text-gray-900 dark:text-slate-100 font-semibold text-right whitespace-nowrap">{{ currency.format(compra.montoTotal || 0) }}</td>
-                                <td class="px-4 py-2 text-sm whitespace-nowrap">
-                                    <span
-                                        class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                        :class="compra.tieneBoleta ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'"
-                                    >
+                                <td class="num text-[var(--text-primary)] font-semibold whitespace-nowrap">{{ currency.format(compra.montoTotal || 0) }}</td>
+                                <td class="whitespace-nowrap">
+                                    <span class="status-tag" :class="compra.tieneBoleta ? 'tone-success' : 'tone-warning'">
                                         {{ compra.tieneBoleta ? 'Disponible' : 'Pendiente' }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-right no-print">
+                                <td class="text-right no-print">
                                     <button
                                         v-if="compra.tieneBoleta"
                                         type="button"
-                                        class="inline-flex items-center gap-2 rounded-md border border-[#006d8f]/30 text-[#006d8f] px-3 py-1.5 text-xs hover:bg-[#006d8f]/5 disabled:opacity-60"
+                                        class="btn btn-outline btn-sm"
                                         :disabled="boletaLoadingId === compra.idIngreso"
                                         @click="abrirBoletaCompra(compra)"
                                     >
                                         <RefreshCw v-if="boletaLoadingId === compra.idIngreso" class="w-3.5 h-3.5 animate-spin" />
                                         <span>{{ boletaLoadingId === compra.idIngreso ? 'Abriendo...' : 'Ver boleta' }}</span>
                                     </button>
-                                    <span v-else class="text-xs text-gray-400 dark:text-slate-500">Sin archivo</span>
+                                    <span v-else class="text-xs text-[var(--text-muted)]">Sin archivo</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -903,30 +901,36 @@ onMounted(fetchHistorial);
         </section>
 
         <div v-if="editForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 no-print">
-            <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
-                <div class="flex items-start justify-between gap-4 border-b border-gray-100 p-5 dark:border-slate-700">
+            <div
+                class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] text-[var(--text-primary)] shadow-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="logs-edit-title"
+                v-dialog-focus="() => cerrarEditarRegistro()"
+            >
+                <div class="flex items-start justify-between gap-4 border-b border-[var(--card-border)] p-5">
                     <div>
-                        <p class="text-xs uppercase tracking-[0.25em] text-[#006d8f]">Editar {{ editForm.movimiento }}</p>
-                        <h3 class="text-xl font-semibold text-gray-900 dark:text-slate-100">Registro #{{ editForm.id }}</h3>
-                        <p class="text-sm text-gray-500 dark:text-slate-400">
+                        <p class="text-xs font-semibold text-[var(--accent-color)]">Editar {{ editForm.movimiento }}</p>
+                        <h3 id="logs-edit-title" class="text-xl font-semibold text-[var(--text-primary)]">Registro #{{ editForm.id }}</h3>
+                        <p class="text-sm text-[var(--text-muted)]">
                             Si un detalle rompe la regla PPP, la API bloqueará el guardado y podrás corregir con ajuste.
                         </p>
                     </div>
-                    <button type="button" class="rounded-full p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800" @click="cerrarEditarRegistro">
-                        <X class="h-5 w-5" />
+                    <button type="button" class="btn-ghost !min-h-0 rounded-full p-2" aria-label="Cerrar edición" @click="cerrarEditarRegistro">
+                        <X class="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
 
                 <div class="grid gap-4 p-5 md:grid-cols-2">
-                    <div class="text-sm font-medium text-gray-700 dark:text-slate-200">
+                    <div class="text-sm font-medium text-[var(--text-primary)]">
                         Tipo
-                        <p class="mt-1 flex h-10 items-center rounded-md border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <p class="readonly-field">
                             {{ tipoEditLabel(editForm) }}
                         </p>
                     </div>
-                    <label class="text-sm font-medium text-gray-700 dark:text-slate-200">
-                        Fecha <span class="text-red-500">*</span>
-                        <input v-model="editForm.fecha" type="date" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950">
+                    <label class="text-sm font-medium text-[var(--text-primary)]">
+                        Fecha <span class="form-required" aria-hidden="true">*</span>
+                        <input v-model="editForm.fecha" type="date" required class="mt-1">
                     </label>
 
                     <EntidadSelector
@@ -947,93 +951,93 @@ onMounted(fetchHistorial);
                         v-model="editForm.gestor"
                         label="Gestor / responsable (opcional)"
                     />
-                    <div v-if="editForm.variante === 'donacion-dinero' || (editForm.variante === 'ajuste' && editForm.rawIngreso?.pecuniario)" class="text-sm font-medium text-gray-700 dark:text-slate-200">
+                    <div v-if="editForm.variante === 'donacion-dinero' || (editForm.variante === 'ajuste' && editForm.rawIngreso?.pecuniario)" class="text-sm font-medium text-[var(--text-primary)]">
                         {{ editForm.variante === 'ajuste' ? 'Cuenta del ajuste' : 'Fondo destino' }}
-                        <p class="mt-1 flex h-10 items-center rounded-md border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <p class="readonly-field">
                             {{ cuentaNombre(editForm.cuentaId) }}
                         </p>
                     </div>
-                    <div v-if="editForm.variante === 'compra'" class="text-sm font-medium text-gray-700 dark:text-slate-200">
+                    <div v-if="editForm.variante === 'compra'" class="text-sm font-medium text-[var(--text-primary)]">
                         Cuenta de pago
-                        <p class="mt-1 flex h-10 items-center rounded-md border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <p class="readonly-field">
                             {{ cuentaNombre(editForm.cuentaId) }}
                         </p>
                     </div>
-                    <label v-if="editForm.variante === 'compra'" class="text-sm font-medium text-gray-700 dark:text-slate-200">
+                    <label v-if="editForm.variante === 'compra'" class="text-sm font-medium text-[var(--text-primary)]">
                         N° boleta / factura
-                        <input v-model="editForm.documento" type="text" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950">
+                        <input v-model="editForm.documento" type="text" class="mt-1">
                     </label>
 
-                    <label class="text-sm font-medium text-gray-700 dark:text-slate-200">
-                        Monto total <span v-if="editForm.detalles.length === 0" class="text-red-500">*</span>
-                        <input v-model.number="editForm.montoTotal" type="number" min="0" step="1" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm read-only:bg-gray-50 dark:border-slate-600 dark:bg-slate-950" :readonly="editForm.detalles.length > 0">
-                        <span v-if="editForm.detalles.length > 0" class="mt-1 block text-xs font-normal text-gray-500 dark:text-slate-400">Se calcula con los ítems.</span>
+                    <label class="text-sm font-medium text-[var(--text-primary)]">
+                        Monto total <span v-if="editForm.detalles.length === 0" class="form-required" aria-hidden="true">*</span>
+                        <input v-model.number="editForm.montoTotal" type="number" min="0" step="1" class="mt-1 text-right tabular-nums read-only:bg-[var(--surface-muted)]" :readonly="editForm.detalles.length > 0" :aria-describedby="editForm.detalles.length > 0 ? 'logs-edit-monto-help' : undefined">
+                        <span v-if="editForm.detalles.length > 0" id="logs-edit-monto-help" class="field-help block font-normal">Se calcula con los ítems.</span>
                     </label>
-                    <label v-if="editForm.variante !== 'compra' && editForm.variante !== 'ajuste' && editForm.tipo !== 'Ajuste'" class="text-sm font-medium text-gray-700 dark:text-slate-200 md:col-span-2">
+                    <label v-if="editForm.variante !== 'compra' && editForm.variante !== 'ajuste' && editForm.tipo !== 'Ajuste'" class="text-sm font-medium text-[var(--text-primary)] md:col-span-2">
                         {{ propositoLabel(editForm) }}
-                        <input v-model="editForm.proposito" type="text" placeholder="Opcional" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950">
+                        <input v-model="editForm.proposito" type="text" placeholder="Opcional" class="mt-1">
                     </label>
-                    <label class="text-sm font-medium text-gray-700 dark:text-slate-200 md:col-span-2">
-                        {{ esEdicionAjuste(editForm) ? 'Motivo del ajuste' : 'Anotaciones internas' }} <span v-if="esEdicionAjuste(editForm)" class="text-red-500">*</span>
-                        <textarea v-model="editForm.anotaciones" rows="3" placeholder="Opcional" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"></textarea>
+                    <label class="text-sm font-medium text-[var(--text-primary)] md:col-span-2">
+                        {{ esEdicionAjuste(editForm) ? 'Motivo del ajuste' : 'Anotaciones internas' }} <span v-if="esEdicionAjuste(editForm)" class="form-required" aria-hidden="true">*</span>
+                        <textarea v-model="editForm.anotaciones" rows="3" placeholder="Opcional" class="mt-1"></textarea>
                     </label>
                 </div>
 
-                <div class="border-t border-gray-100 p-5 dark:border-slate-700">
+                <div class="border-t border-[var(--card-border)] p-5">
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <p class="text-sm font-semibold text-gray-900 dark:text-slate-100">Detalles de ítems</p>
-                            <p class="text-xs text-gray-500 dark:text-slate-400">
+                            <p class="text-sm font-semibold text-[var(--text-primary)]">Detalles de ítems</p>
+                            <p class="text-xs text-[var(--text-muted)]">
                                 Ingresos: bloquea si hay egresos posteriores. Egresos: bloquea si hay ingresos posteriores.
                             </p>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <BotonImprimirTabla v-if="editForm.detalles.length" :tabla="tablaEditDetalles" titulo="Detalles de ítems" :detalle="`${editForm.detalles.length} ${editForm.detalles.length === 1 ? 'ítem' : 'ítems'}`" />
-                            <button v-if="puedeEscanearEdit" type="button" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-200" @click="showEscanerEdit = true">
+                            <button v-if="puedeEscanearEdit" type="button" class="btn btn-secondary btn-sm" @click="showEscanerEdit = true">
                                 <ScanBarcode class="h-3.5 w-3.5" /> Escanear
                             </button>
-                            <button type="button" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-200" @click="agregarDetalleEdit">
+                            <button type="button" class="btn btn-secondary btn-sm" @click="agregarDetalleEdit">
                                 <Plus class="h-3.5 w-3.5" /> Agregar ítem
                             </button>
                         </div>
                     </div>
 
-                    <div v-if="editForm.detalles.length === 0" class="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-slate-700 dark:text-slate-400">
+                    <div v-if="editForm.detalles.length === 0" class="state-empty rounded-lg border border-dashed border-[var(--card-border)]" role="status">
                         Este registro no tiene detalles de inventario. Puedes editar solo cabecera/monto.
                     </div>
                     <div v-else class="list-scroll rounded-lg border border-[var(--card-border)]" tabindex="0" aria-label="Detalle de ítems" role="region">
                         <table ref="tablaEditDetalles" class="list-table list-pin-first">
-                            <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-slate-800 dark:text-slate-300">
+                            <thead>
                                 <tr>
-                                    <th class="px-3 py-2 text-left">Ítem</th>
-                                    <th class="px-3 py-2 text-right">Cantidad</th>
-                                    <th class="px-3 py-2 text-right">Precio</th>
-                                    <th class="px-3 py-2 text-right">Total</th>
-                                    <th class="no-print px-3 py-2 text-right">Acción</th>
+                                    <th>Ítem</th>
+                                    <th class="num">Cantidad</th>
+                                    <th class="num">Precio</th>
+                                    <th class="num">Total</th>
+                                    <th class="no-print text-right">Acción</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-slate-700">
+                            <tbody>
                                 <tr v-for="(detalle, index) in editForm.detalles" :key="`${detalle.id || index}-${index}`">
-                                    <td class="px-3 py-2 text-sm">
-                                        <select v-model.number="detalle.itemCatalogoId" class="w-64 rounded-md border border-gray-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-950">
+                                    <td>
+                                        <select v-model.number="detalle.itemCatalogoId" class="!w-64 !min-h-0 !px-2 !py-1.5" :aria-label="`Ítem ${index + 1}`">
                                             <option :value="0">Seleccionar ítem</option>
                                             <option v-for="item in catalogo" :key="item.id" :value="item.id">
                                                 {{ item.nombre || `Item #${item.id}` }}
                                             </option>
                                         </select>
-                                        <p class="no-print mt-1 text-xs text-gray-400">{{ itemNombre(detalle.itemCatalogoId) }}</p>
+                                        <p class="no-print mt-1 text-xs text-[var(--text-muted)]">{{ itemNombre(detalle.itemCatalogoId) }}</p>
                                     </td>
-                                    <td class="px-3 py-2 text-right">
-                                        <input v-model.number="detalle.cantidad" type="number" min="0" step="0.01" class="w-28 rounded-md border border-gray-300 px-2 py-1.5 text-right text-sm dark:border-slate-600 dark:bg-slate-950" @input="recalcularMontoEdit">
+                                    <td class="num">
+                                        <input v-model.number="detalle.cantidad" type="number" min="0" step="0.01" class="!w-28 !min-h-0 !px-2 !py-1.5 text-right tabular-nums" :aria-label="`Cantidad ítem ${index + 1}`" @input="recalcularMontoEdit">
                                     </td>
-                                    <td class="px-3 py-2 text-right">
-                                        <input v-model.number="detalle.precio" type="number" min="0" step="0.01" class="w-32 rounded-md border border-gray-300 px-2 py-1.5 text-right text-sm dark:border-slate-600 dark:bg-slate-950" @input="recalcularMontoEdit">
+                                    <td class="num">
+                                        <input v-model.number="detalle.precio" type="number" min="0" step="0.01" class="!w-32 !min-h-0 !px-2 !py-1.5 text-right tabular-nums" :aria-label="`Precio ítem ${index + 1}`" @input="recalcularMontoEdit">
                                     </td>
-                                    <td class="px-3 py-2 text-right text-sm font-semibold text-gray-900 dark:text-slate-100">
+                                    <td class="num font-semibold text-[var(--text-primary)]">
                                         {{ currency.format(detalleTotal(detalle)) }}
                                     </td>
-                                    <td class="px-3 py-2 text-right">
-                                        <button type="button" class="rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50" @click="quitarDetalleEdit(index)">
+                                    <td class="text-right">
+                                        <button type="button" class="btn btn-sm btn-danger-outline" @click="quitarDetalleEdit(index)">
                                             Quitar
                                         </button>
                                     </td>
@@ -1051,17 +1055,17 @@ onMounted(fetchHistorial);
                     @agregar="agregarEscaneadoEdit"
                     @close="showEscanerEdit = false"
                 />
-                <div v-if="editErrores.length > 0" class="mx-5 mb-1 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                <div v-if="editErrores.length > 0" class="message-banner message-error mx-5 mb-1" role="alert">
                     <p class="font-semibold">Revisa antes de guardar:</p>
                     <ul class="mt-1 list-disc pl-5">
                         <li v-for="mensaje in editErrores" :key="mensaje">{{ mensaje }}</li>
                     </ul>
                 </div>
-                <div class="flex flex-col gap-2 border-t border-gray-100 p-5 sm:flex-row sm:justify-end dark:border-slate-700">
-                    <button type="button" class="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-200" @click="cerrarEditarRegistro">
+                <div class="flex flex-col gap-2 border-t border-[var(--card-border)] p-5 sm:flex-row sm:justify-end">
+                    <button type="button" class="btn btn-secondary" @click="cerrarEditarRegistro">
                         Cancelar
                     </button>
-                    <button type="button" class="inline-flex items-center justify-center gap-2 rounded-md bg-[#006d8f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#005d7a] disabled:opacity-60" :disabled="editSaving" @click="guardarEdicionRegistro">
+                    <button type="button" class="btn btn-primary" :disabled="editSaving" :aria-busy="editSaving" @click="guardarEdicionRegistro">
                         <RefreshCw v-if="editSaving" class="h-4 w-4 animate-spin" />
                         <Save v-else class="h-4 w-4" />
                         {{ editSaving ? 'Guardando...' : 'Guardar cambios' }}
@@ -1073,6 +1077,55 @@ onMounted(fetchHistorial);
 </template>
 
 <style scoped>
+.tone-success {
+    background: color-mix(in srgb, var(--color-success) 14%, var(--bg-card));
+    color: color-mix(in srgb, var(--color-success) 75%, var(--text-primary));
+}
+
+.tone-warning {
+    background: color-mix(in srgb, var(--color-warning) 14%, var(--bg-card));
+    color: color-mix(in srgb, var(--color-warning) 75%, var(--text-primary));
+}
+
+.tone-danger {
+    background: color-mix(in srgb, var(--color-destructive) 12%, var(--bg-card));
+    color: color-mix(in srgb, var(--color-destructive) 80%, var(--text-primary));
+}
+
+.row-anulado > td,
+.list-table.list-pin-first > tbody > tr.row-anulado > td:first-child {
+    background: color-mix(in srgb, var(--color-warning) 7%, var(--bg-card));
+}
+
+.btn-danger-outline {
+    border: 1px solid color-mix(in srgb, var(--color-destructive) 45%, var(--card-border));
+    color: var(--color-destructive);
+    background: transparent;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+}
+
+.btn-danger-outline:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.readonly-field {
+    margin-top: 0.25rem;
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--card-border);
+    background: var(--surface-muted);
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--text-primary);
+}
+
 @media print {
     .no-print {
         display: none !important;

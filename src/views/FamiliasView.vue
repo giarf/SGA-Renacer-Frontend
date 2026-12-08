@@ -176,7 +176,7 @@ onMounted(async () => {
             </button>
         </div>
 
-        <div v-if="message" :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']">
+        <div v-if="message" :class="['message-banner', message.type === 'success' ? 'message-success' : 'message-error']" :role="message.type === 'error' ? 'alert' : 'status'">
             {{ message.text }}
         </div>
 
@@ -186,7 +186,7 @@ onMounted(async () => {
                     <input v-model="familiaSearch" class="compact-control" type="search" placeholder="Buscar familia...">
                 </div>
                 <div class="list-scroll divide-y divide-[var(--card-border)]">
-                    <p v-if="loading" class="px-3 py-4 text-sm text-[var(--text-muted)]">Cargando familias...</p>
+                    <p v-if="loading" class="px-3 py-4 text-sm text-[var(--text-muted)]" role="status">Cargando familias...</p>
                     <button
                         v-for="familia in filteredFamilias"
                         :key="familia.id"
@@ -260,7 +260,7 @@ onMounted(async () => {
                     </div>
 
                     <div class="divide-y divide-[var(--card-border)]">
-                        <p v-if="miembrosLoading" class="py-3 text-sm text-[var(--text-muted)]">Cargando miembros...</p>
+                        <p v-if="miembrosLoading" class="py-3 text-sm text-[var(--text-muted)]" role="status">Cargando miembros...</p>
                         <article v-for="miembro in miembros" :key="miembro.personaId" class="py-3">
                             <div class="flex items-start gap-3">
                                 <img v-if="miembro.fotoUrl" :src="miembro.fotoUrl" :alt="`Foto de ${miembro.nombres}`" class="h-10 w-10 rounded-full object-cover ring-1 ring-[var(--card-border)]">
@@ -273,7 +273,7 @@ onMounted(async () => {
                                     <p v-if="miembro.rolFamiliar" class="mt-2 inline-flex rounded-full bg-[var(--accent-color-muted)] px-2 py-1 text-xs font-semibold text-[var(--accent-color)]">{{ miembro.rolFamiliar }}</p>
                                     <p v-if="miembro.observaciones" class="mt-2 text-xs text-[var(--text-muted)]">{{ miembro.observaciones }}</p>
                                 </div>
-                                <button class="rounded-full p-2 text-red-600 hover:bg-red-50 dark:text-red-200 dark:hover:bg-red-500/10" type="button" @click="quitarMiembro(miembro)">
+                                <button class="rounded-full p-2 text-[var(--color-destructive)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)]" type="button" :aria-label="`Quitar a ${miembro.nombres} de la familia`" @click="quitarMiembro(miembro)">
                                     <Trash2 class="h-4 w-4" />
                                 </button>
                             </div>

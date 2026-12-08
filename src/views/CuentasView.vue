@@ -216,29 +216,31 @@ onMounted(async () => {
                 </TablaHerramientas>
                 <div class="list-scroll" tabindex="0" aria-label="Listado de cuentas" role="region">
                     <table ref="tabla" class="list-table list-pin-first">
-                        <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-3 text-left">Nombre</th>
-                                <th class="px-4 py-3 text-right">Saldo actual</th>
+                                <th scope="col">Nombre</th>
+                                <th scope="col" class="num">Saldo actual</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--card-border)] bg-white dark:bg-[var(--bg-card)]">
+                        <tbody>
                             <tr
                                 v-for="cuenta in cuentasVisibles"
                                 :key="cuenta.id"
+                                tabindex="0"
                                 @click="selectCuenta(cuenta)"
-                                class="cursor-pointer transition hover:bg-black/5 dark:hover:bg-white/5"
-                                :class="selectedCuenta?.id === cuenta.id ? 'highlighted-row ring-1 ring-[var(--accent-color)]' : ''"
+                                @keydown.enter.prevent="selectCuenta(cuenta)"
+                                class="cursor-pointer"
+                                :class="{ 'is-selected': selectedCuenta?.id === cuenta.id }"
                             >
-                                <td class="px-4 py-3 whitespace-nowrap">
-                                    <div class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ cuenta.nombre }}</div>
+                                <td class="whitespace-nowrap">
+                                    <div class="text-sm font-semibold text-[var(--text-primary)]">{{ cuenta.nombre }}</div>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-bold text-gray-900 dark:text-gray-100">
+                                <td class="num whitespace-nowrap text-sm font-bold text-[var(--text-primary)]">
                                     {{ currency.format(cuenta.saldoActual || 0) }}
                                 </td>
                             </tr>
-                            <tr v-if="!loading && cuentasVisibles.length === 0">
-                                <td colspan="2" class="px-4 py-8 text-center text-sm text-gray-500">
+                            <tr v-if="!loading && cuentasVisibles.length === 0" role="status">
+                                <td colspan="2">
                                     {{ cuentas.length ? 'No hay cuentas que coincidan con la búsqueda.' : 'No hay cuentas registradas aún.' }}
                                 </td>
                             </tr>
@@ -268,32 +270,32 @@ onMounted(async () => {
                 <div v-if="selectedCuenta" class="form-section">
                     <div class="flex items-center justify-between mb-3">
                         <h4 class="form-section-title !mb-0">Movimientos recientes</h4>
-                        <span v-if="movimientosLoading" class="text-xs text-[var(--text-muted)]">Actualizando...</span>
+                        <span v-if="movimientosLoading" class="text-xs text-[var(--text-muted)]" role="status">Actualizando...</span>
                     </div>
                     <div v-if="selectedCuenta && movimientos">
                         <div class="grid grid-cols-1 gap-4">
                             <div>
-                                <p class="text-xs uppercase tracking-wide text-green-600 font-semibold mb-2">Ingresos</p>
+                                <p class="text-xs uppercase tracking-wide text-[var(--color-success)] font-semibold mb-2">Ingresos</p>
                                 <ul class="space-y-2">
                                     <li v-for="mov in topMovimientos.ingresos" :key="`ing-${mov.id}`" class="flex justify-between items-start gap-3 text-sm">
                                         <div>
                                             <p class="text-[var(--text-primary)]">{{ movimientoDescripcion(mov) }}</p>
                                             <p class="text-xs text-[var(--text-muted)]">{{ movimientoFecha(mov) }} · {{ mov.tipoTransaccion || 'Ingreso' }}</p>
                                         </div>
-                                        <span class="font-semibold text-green-600 whitespace-nowrap">{{ currency.format(movimientoMonto(mov)) }}</span>
+                                        <span class="num font-semibold text-[var(--color-success)] whitespace-nowrap">{{ currency.format(movimientoMonto(mov)) }}</span>
                                     </li>
                                     <li v-if="topMovimientos.ingresos.length === 0" class="text-[var(--text-muted)] text-sm">Sin registros</li>
                                 </ul>
                             </div>
                             <div>
-                                <p class="text-xs uppercase tracking-wide text-red-600 font-semibold mb-2">Egresos</p>
+                                <p class="text-xs uppercase tracking-wide text-[var(--color-destructive)] font-semibold mb-2">Egresos</p>
                                 <ul class="space-y-2">
                                     <li v-for="mov in topMovimientos.egresos" :key="`egr-${mov.id}`" class="flex justify-between items-start gap-3 text-sm">
                                         <div>
                                             <p class="text-[var(--text-primary)]">{{ movimientoDescripcion(mov) }}</p>
                                             <p class="text-xs text-[var(--text-muted)]">{{ movimientoFecha(mov) }} · {{ mov.tipoTransaccion || 'Egreso' }}</p>
                                         </div>
-                                        <span class="font-semibold text-red-600 whitespace-nowrap">-{{ currency.format(movimientoMonto(mov)) }}</span>
+                                        <span class="num font-semibold text-[var(--color-destructive)] whitespace-nowrap">-{{ currency.format(movimientoMonto(mov)) }}</span>
                                     </li>
                                     <li v-if="topMovimientos.egresos.length === 0" class="text-[var(--text-muted)] text-sm">Sin registros</li>
                                 </ul>
@@ -317,8 +319,9 @@ onMounted(async () => {
                     </div>
                     <form class="space-y-4" @submit.prevent="saveCuenta">
                         <div>
-                            <label class="block mb-1">Nombre</label>
+                            <label for="cuenta-nombre" class="block mb-1">Nombre</label>
                             <input
+                                id="cuenta-nombre"
                                 v-model="form.nombre"
                                 type="text"
                                 required

@@ -39,9 +39,8 @@ const escribir = (event: Event) => {
             :max="max ?? undefined"
             :step="decimales ? 0.01 : 1"
             :inputmode="decimales ? 'decimal' : 'numeric'"
-            class="compact-control w-20 text-center"
-            :class="{ '!border-red-400': conError }"
-            :aria-invalid="conError"
+            class="compact-control tabular w-20 text-center"
+            :aria-invalid="conError ? 'true' : undefined"
             aria-label="Cantidad"
             @input="escribir"
         />

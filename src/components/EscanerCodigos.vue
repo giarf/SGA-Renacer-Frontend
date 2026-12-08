@@ -431,10 +431,10 @@ onBeforeUnmount(() => {
                     <div v-if="!camaraError" class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <div class="scanner-frame" :class="{ 'opacity-40': pausado }"></div>
                     </div>
-                    <div v-if="iniciando && !camaraError" class="absolute inset-0 flex items-center justify-center text-white">
+                    <div v-if="iniciando && !camaraError" role="status" aria-label="Iniciando cámara" class="absolute inset-0 flex items-center justify-center text-white">
                         <Loader2 class="h-8 w-8 animate-spin" />
                     </div>
-                    <div v-if="camaraError" class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-white">
+                    <div v-if="camaraError" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-white">
                         <p class="max-w-xs text-sm">{{ camaraError }}</p>
                         <div class="flex gap-2">
                             <button type="button" class="btn-secondary h-10 px-4" @click="iniciar">Reintentar</button>
@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
                             </button>
                         </div>
                     </div>
-                    <div v-if="aviso" class="absolute inset-x-0 top-20 z-20 flex justify-center px-4">
+                    <div v-if="aviso" role="status" class="absolute inset-x-0 top-20 z-20 flex justify-center px-4">
                         <span class="rounded-full px-4 py-1.5 text-sm font-semibold text-white shadow-lg" :class="aviso.tipo === 'ok' ? 'bg-emerald-600' : 'bg-red-600'">{{ aviso.texto }}</span>
                     </div>
                 </div>
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
 
                 <!-- Hoja del producto escaneado -->
                 <form v-if="hoja" class="scanner-sheet" @submit.prevent="agregar">
-                    <div v-if="hoja.estado === 'buscando'" class="flex items-center gap-3 py-4 text-sm text-[var(--text-muted)]">
+                    <div v-if="hoja.estado === 'buscando'" role="status" class="flex items-center gap-3 py-4 text-sm text-[var(--text-muted)]">
                         <Loader2 class="h-5 w-5 animate-spin" /> Buscando {{ hoja.codigo }}…
                     </div>
                     <template v-else>
@@ -482,7 +482,7 @@ onBeforeUnmount(() => {
                                     <span class="font-mono">{{ hoja.codigo }}</span>
                                     <template v-if="hoja.detalle"> · {{ hoja.detalle }}</template>
                                     <span v-if="hoja.resultado?.fuente === 'openfoodfacts'"> · Sugerido</span>
-                                    <span v-else-if="hoja.resultado?.fuente === 'no-encontrado'" class="text-amber-600"> · Nuevo</span>
+                                    <span v-else-if="hoja.resultado?.fuente === 'no-encontrado'" class="font-medium text-[var(--color-warning)]"> · Nuevo</span>
                                 </p>
                             </div>
                         </div>
@@ -499,17 +499,17 @@ onBeforeUnmount(() => {
                                 <label class="mb-1 block text-xs font-medium text-[var(--text-muted)]" for="escaner-cantidad">Cantidad ({{ hoja.unidad || 'unidad' }})</label>
                                 <div class="flex items-center gap-1">
                                     <button type="button" class="btn-secondary h-10 w-10 shrink-0 !px-0" aria-label="Restar uno" @click="cambiarCantidad(-1)"><Minus class="h-4 w-4" /></button>
-                                    <input id="escaner-cantidad" ref="cantidadRef" v-model="cantidadTexto" type="text" inputmode="decimal" autocomplete="off" class="compact-control min-w-0 text-center text-base font-semibold" />
+                                    <input id="escaner-cantidad" ref="cantidadRef" v-model="cantidadTexto" type="text" inputmode="decimal" autocomplete="off" class="compact-control tabular min-w-0 text-center text-base font-semibold" />
                                     <button type="button" class="btn-secondary h-10 w-10 shrink-0 !px-0" aria-label="Sumar uno" @click="cambiarCantidad(1)"><Plus class="h-4 w-4" /></button>
                                 </div>
                             </div>
                             <div v-if="conPrecio">
                                 <label class="mb-1 block text-xs font-medium text-[var(--text-muted)]" for="escaner-precio">Precio unitario</label>
-                                <input id="escaner-precio" :value="precio" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="compact-control text-base" @input="precio = integerFromInput($event)" @focus="($event.target as HTMLInputElement).select()" />
+                                <input id="escaner-precio" :value="precio" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="compact-control tabular text-base" @input="precio = integerFromInput($event)" @focus="($event.target as HTMLInputElement).select()" />
                             </div>
                         </div>
 
-                        <p v-if="hojaError" class="mt-2 text-xs font-medium text-red-600">{{ hojaError }}</p>
+                        <p v-if="hojaError" role="alert" class="field-error mt-2">{{ hojaError }}</p>
 
                         <div class="mt-4 flex gap-2">
                             <button type="button" class="btn-secondary h-11 flex-1" @click="descartar">Descartar</button>

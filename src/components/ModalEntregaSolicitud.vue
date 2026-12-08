@@ -133,26 +133,26 @@ onMounted(async () => {
 
 <template>
     <Teleport to="body">
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" :aria-label="`Entregar solicitud #${solicitud.id}`" v-dialog-focus>
-            <div class="flex max-h-[95vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-2xl sm:rounded-2xl">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" :aria-label="`Entregar solicitud #${solicitud.id}`" v-dialog-focus="() => emit('close')">
+            <div class="flex max-h-[95vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-[var(--card-border)] bg-[var(--bg-card)] shadow-[var(--shadow-overlay)] sm:rounded-[var(--radius-lg)]">
                 <div class="flex items-start justify-between gap-4 border-b border-[var(--card-border)] px-5 py-4">
                     <div class="min-w-0">
-                        <p class="text-xs uppercase tracking-[0.2em] text-[var(--accent-color)]">Entregar solicitud #{{ solicitud.id }}</p>
+                        <p class="eyebrow !text-[var(--accent-color)]">Entregar solicitud #{{ solicitud.id }}</p>
                         <h3 class="truncate text-lg font-semibold text-[var(--text-primary)]">{{ solicitud.programa }}</h3>
                         <p class="text-sm text-[var(--text-muted)]">Para {{ solicitanteNombre }} · se registrará como consumo interno</p>
                     </div>
                     <button type="button" class="rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--surface-muted)]" aria-label="Cerrar" @click="emit('close')">
-                        <X class="h-5 w-5" />
+                        <X class="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
 
                 <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
                     <div class="grid gap-4 md:grid-cols-2">
                         <label class="text-sm font-medium text-[var(--text-primary)]">
-                            Fecha de entrega <span class="text-red-500">*</span>
+                            Fecha de entrega <span class="form-required">*</span>
                             <input v-model="fecha" type="date" class="compact-control mt-1" />
                         </label>
-                        <div v-if="resolviendoResponsable" class="text-sm text-[var(--text-muted)]">Resolviendo responsable...</div>
+                        <div v-if="resolviendoResponsable" class="text-sm text-[var(--text-muted)]" role="status">Resolviendo responsable...</div>
                         <EntidadSelector
                             v-else
                             v-model="responsable"
@@ -174,35 +174,35 @@ onMounted(async () => {
 
                         <div v-if="lineas.length" class="flat-table list-scroll" tabindex="0" role="region" aria-label="Ítems para entregar">
                             <table ref="tablaItems" class="list-table list-pin-first">
-                                <thead class="bg-[var(--surface-muted)]">
+                                <thead>
                                     <tr>
-                                        <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Ítem</th>
-                                        <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Pedido</th>
-                                        <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Entrega</th>
-                                        <th class="no-print px-3 py-2"></th>
+                                        <th scope="col">Ítem</th>
+                                        <th scope="col" class="num">Pedido</th>
+                                        <th scope="col" class="num">Entrega</th>
+                                        <th scope="col" class="no-print"><span class="sr-only">Acciones</span></th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-[var(--card-border)]">
+                                <tbody>
                                     <tr v-for="(linea, index) in lineas" :key="linea.itemCatalogoId">
-                                        <td class="px-3 py-2 text-sm">
+                                        <td class="text-sm">
                                             <p class="font-medium text-[var(--text-primary)]">{{ linea.nombre }}</p>
-                                            <p class="text-xs" :class="sinStock(linea) ? 'font-semibold text-red-600' : 'text-[var(--text-muted)]'">
+                                            <p class="text-xs" :class="sinStock(linea) ? 'font-semibold text-[var(--color-destructive)]' : 'text-[var(--text-muted)]'">
                                                 Stock {{ linea.stock }} {{ linea.unidad }}
                                             </p>
                                         </td>
-                                        <td class="px-3 py-2 text-sm text-[var(--text-muted)]">
+                                        <td class="num text-sm text-[var(--text-muted)]">
                                             {{ linea.pedido ?? 'Agregado' }}
                                         </td>
-                                        <td class="px-3 py-2">
-                                            <div class="flex items-center gap-1">
-                                                <button type="button" class="btn-secondary h-9 w-9 shrink-0 !px-0" aria-label="Restar uno" @click="cambiar(linea, -1)"><Minus class="h-4 w-4" /></button>
-                                                <input v-model.number="linea.cantidad" type="number" min="0" step="0.01" inputmode="decimal" class="compact-control w-20 text-center" :class="{ '!border-red-400': sinStock(linea) }" />
-                                                <button type="button" class="btn-secondary h-9 w-9 shrink-0 !px-0" aria-label="Sumar uno" @click="cambiar(linea, 1)"><Plus class="h-4 w-4" /></button>
+                                        <td class="num">
+                                            <div class="flex items-center justify-end gap-1">
+                                                <button type="button" class="btn-secondary h-9 w-9 shrink-0 !px-0" aria-label="Restar uno" @click="cambiar(linea, -1)"><Minus class="h-4 w-4" aria-hidden="true" /></button>
+                                                <input v-model.number="linea.cantidad" type="number" min="0" step="0.01" inputmode="decimal" class="compact-control w-20 text-center" :aria-label="`Cantidad a entregar de ${linea.nombre}`" :aria-invalid="sinStock(linea) ? 'true' : undefined" />
+                                                <button type="button" class="btn-secondary h-9 w-9 shrink-0 !px-0" aria-label="Sumar uno" @click="cambiar(linea, 1)"><Plus class="h-4 w-4" aria-hidden="true" /></button>
                                             </div>
                                         </td>
-                                        <td class="px-3 py-2 text-right">
-                                            <button type="button" class="inline-flex items-center rounded-md border border-red-200 p-2 text-red-600 hover:bg-red-50" aria-label="Quitar" @click="quitar(index)">
-                                                <Trash2 class="h-4 w-4" />
+                                        <td class="no-print text-right">
+                                            <button type="button" class="icon-button min-h-9 min-w-9 text-[var(--color-destructive)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,var(--bg-card))]" :aria-label="`Quitar ${linea.nombre}`" @click="quitar(index)">
+                                                <Trash2 class="h-4 w-4" aria-hidden="true" />
                                             </button>
                                         </td>
                                     </tr>
@@ -211,7 +211,7 @@ onMounted(async () => {
                         </div>
                         <p v-else class="text-sm text-[var(--text-muted)]">No hay ítems para entregar. Agrega desde el catálogo o escanea.</p>
 
-                        <div v-if="pedidosManuales.length" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        <div v-if="pedidosManuales.length" class="mt-3 rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--color-warning)_40%,var(--card-border))] bg-[color-mix(in_srgb,var(--color-warning)_10%,var(--bg-card))] px-3 py-2 text-sm text-[var(--text-primary)]">
                             <p class="font-semibold">Pedidos que no están en el catálogo:</p>
                             <ul class="list-disc pl-5">
                                 <li v-for="item in pedidosManuales" :key="item.id">{{ item.descripcionManual }} × {{ item.cantidadRequerida }}</li>
@@ -225,14 +225,14 @@ onMounted(async () => {
                                 <ScanBarcode class="h-4 w-4" /> Escanear
                             </button>
                             <div v-if="busqueda.trim().length >= 2" class="dropdown-panel absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-auto">
-                                <div v-if="buscando" class="p-3 text-sm text-[var(--text-muted)]">Buscando...</div>
+                                <div v-if="buscando" class="p-3 text-sm text-[var(--text-muted)]" role="status">Buscando...</div>
                                 <ul v-else-if="resultados.length">
                                     <li v-for="item in resultados" :key="item.id" @click="agregarItem(item)">
                                         <p class="font-medium text-[var(--text-primary)]">{{ item.nombre }}</p>
                                         <p class="text-xs text-[var(--text-muted)]">Stock {{ item.stockActual ?? 0 }} {{ item.unidadMedidaEstandar || '' }}</p>
                                     </li>
                                 </ul>
-                                <div v-else class="p-3 text-sm text-[var(--text-muted)]">Sin resultados</div>
+                                <div v-else class="p-3 text-sm text-[var(--text-muted)]" role="status">Sin resultados</div>
                             </div>
                         </div>
                     </div>
@@ -242,7 +242,7 @@ onMounted(async () => {
                         <textarea v-model="anotaciones" rows="2" placeholder="Opcional: por qué se entregó distinto a lo pedido, quién recibió..." class="compact-control mt-1"></textarea>
                     </label>
 
-                    <div v-if="errores.length" class="message-banner message-error">
+                    <div v-if="errores.length" class="message-banner message-error" role="alert">
                         <ul class="list-disc pl-5">
                             <li v-for="error in errores" :key="error">{{ error }}</li>
                         </ul>

@@ -81,9 +81,9 @@ const formatoFecha = (valor: string | null) => {
 };
 
 const estadoClase = (estado: string | null) => {
-    if (estado === 'Entregada') return 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-300';
-    if (estado === 'Cancelada') return 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300';
-    return 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300';
+    if (estado === 'Entregada') return 'bg-[color-mix(in_srgb,var(--color-success)_14%,var(--bg-card))] text-[color-mix(in_srgb,var(--color-success)_80%,var(--text-primary))]';
+    if (estado === 'Cancelada') return 'bg-[var(--surface-muted)] text-[var(--text-muted)]';
+    return 'bg-[color-mix(in_srgb,var(--color-warning)_14%,var(--bg-card))] text-[color-mix(in_srgb,var(--color-warning)_80%,var(--text-primary))]';
 };
 
 const cancelar = async (s: SolicitudRegistrada) => {
@@ -114,8 +114,8 @@ watch(() => [props.solicitanteId, props.registroId], cargar, { immediate: true }
 
 <template>
     <div class="space-y-3">
-        <div v-if="aviso" class="message-banner message-success">{{ aviso }}</div>
-        <div v-if="error" class="message-banner message-error">{{ error }}</div>
+        <div v-if="aviso" class="message-banner message-success" role="status">{{ aviso }}</div>
+        <div v-if="error" class="message-banner message-error" role="alert">{{ error }}</div>
 
         <section class="grid-shell">
         <TablaHerramientas
@@ -139,7 +139,8 @@ watch(() => [props.solicitanteId, props.registroId], cargar, { immediate: true }
             <button type="button" class="tool" :disabled="cargando" aria-label="Actualizar solicitudes" title="Actualizar" @click="cargar"><RefreshCw :size="14" :class="{ 'animate-spin': cargando }" /></button>
         </TablaHerramientas>
 
-        <p v-if="!cargando && visibles.length === 0" class="px-4 py-8 text-center text-sm text-[var(--text-muted)]">
+        <p v-if="cargando && visibles.length === 0" class="state-loading" role="status">Cargando solicitudes…</p>
+        <p v-if="!cargando && visibles.length === 0" class="state-empty" role="status">
             No hay solicitudes {{ filtro === 'todas' ? '' : filtros.find(f => f.valor === filtro)?.texto.toLowerCase() }}{{ busqueda.trim() ? ' que coincidan con la búsqueda' : '' }}.
         </p>
 
@@ -159,7 +160,7 @@ watch(() => [props.solicitanteId, props.registroId], cargar, { immediate: true }
                 <li v-for="item in s.items" :key="item.id" class="flex justify-between gap-3">
                     <span class="text-[var(--text-primary)]">
                         {{ nombreItem(item) }}
-                        <span v-if="!item.itemCatalogoId" class="text-xs text-amber-600">(fuera del catálogo)</span>
+                        <span v-if="!item.itemCatalogoId" class="text-xs text-[var(--color-warning)]">(fuera del catálogo)</span>
                     </span>
                     <span class="shrink-0 text-[var(--text-muted)]">
                         <template v-if="s.estado === 'Entregada'">{{ item.cantidadEntregada ?? 0 }} de </template>{{ item.cantidadRequerida }} {{ unidadItem(item) }}
@@ -174,10 +175,10 @@ watch(() => [props.solicitanteId, props.registroId], cargar, { immediate: true }
 
             <td class="align-top"><div v-if="(s.estado || 'Pendiente') === 'Pendiente'" class="flex flex-wrap justify-end gap-2">
                 <button type="button" class="btn-secondary h-9 px-3 text-sm" :disabled="cancelandoId === s.id" @click="cancelar(s)">
-                    <Ban class="h-4 w-4" /> Cancelar
+                    <Ban class="h-4 w-4" aria-hidden="true" /> Cancelar
                 </button>
                 <button v-if="puedeEntregar" type="button" class="btn-primary h-9 px-4 text-sm" @click="entregando = s">
-                    <PackageCheck class="h-4 w-4" /> Entregar
+                    <PackageCheck class="h-4 w-4" aria-hidden="true" /> Entregar
                 </button>
             </div></td>
                 </tr>

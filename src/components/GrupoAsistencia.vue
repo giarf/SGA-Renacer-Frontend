@@ -29,16 +29,16 @@ onBeforeUnmount(() => { sequence++; });
     <AsistenciaDialog :open="true" title="¿Quiénes vinieron?" :busy="busy" @close="emit('close')">
         <div class="space-y-4">
             <p class="text-sm text-[var(--text-muted)]">Selecciona a quienes llegaron. Cada persona tendrá su propia asistencia.</p>
-            <p v-if="saveError" role="alert" class="text-red-600 dark:text-red-400">{{ saveError }}</p>
-            <p v-if="loading" role="status">Cargando apoderados y personas relacionadas…</p>
-            <div v-if="error" role="alert"><p>{{ error }}</p><button type="button" class="btn-secondary" @click="cargar">Reintentar</button></div>
+            <p v-if="saveError" role="alert" class="field-error">{{ saveError }}</p>
+            <p v-if="loading" role="status" class="text-sm text-[var(--text-muted)]">Cargando apoderados y personas relacionadas…</p>
+            <div v-if="error" role="alert" class="message-banner message-error space-y-2"><p>{{ error }}</p><button type="button" class="btn btn-secondary" @click="cargar">Reintentar</button></div>
             <div class="space-y-2 max-h-[55vh] overflow-y-auto">
                 <label v-for="p in grupo" :key="p.id" class="flex items-start gap-3 rounded-xl border border-[var(--card-border)] p-3">
                     <input v-model="seleccion" type="checkbox" :value="p.id" :disabled="busy || presentes.has(p.id)" class="mt-1" />
-                    <span class="min-w-0"><strong class="block">{{ p.nombreCompleto }}</strong><span v-for="motivo in p.motivos" :key="motivo" class="block text-sm text-[var(--text-muted)]">{{ motivo }}</span><span v-if="p.porConfirmar" class="block text-sm text-amber-700 dark:text-amber-300">Vínculo por confirmar</span><span v-if="presentes.has(p.id)" class="block text-sm font-medium">Ya presente</span></span>
+                    <span class="min-w-0"><strong class="block">{{ p.nombreCompleto }}</strong><span v-for="motivo in p.motivos" :key="motivo" class="block text-sm text-[var(--text-muted)]">{{ motivo }}</span><span v-if="p.porConfirmar" class="block text-sm text-[var(--color-warning)]">Vínculo por confirmar</span><span v-if="presentes.has(p.id)" class="block text-sm font-medium">Ya presente</span></span>
                 </label>
             </div>
-            <div class="flex justify-end gap-3 flex-wrap"><button type="button" class="btn-secondary" :disabled="busy" @click="emit('close')">Cerrar</button><button type="button" class="btn-primary" :disabled="busy || loading || !elegidos.length" @click="emit('agregar', elegidos)">{{ busy ? 'Registrando…' : `Agregar ${elegidos.length} seleccionados` }}</button></div>
+            <div class="flex justify-end gap-3 flex-wrap"><button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">Cerrar</button><button type="button" class="btn btn-primary" :disabled="busy || loading || !elegidos.length" @click="emit('agregar', elegidos)">{{ busy ? 'Registrando…' : `Agregar ${elegidos.length} seleccionados` }}</button></div>
         </div>
     </AsistenciaDialog>
 </template>

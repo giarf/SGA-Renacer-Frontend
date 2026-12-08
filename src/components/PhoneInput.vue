@@ -106,7 +106,7 @@ const displayValue = computed(() => phoneNumber.value);
             aria-label="Código de país"
             v-model="selectedCountry"
             @change="handleCountryChange"
-            class="w-[35%] sm:w-[30%] px-2 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+            class="w-[35%] sm:w-[30%] px-2 text-sm"
         >
             <option 
                 v-for="country in countries" 
@@ -129,7 +129,7 @@ const displayValue = computed(() => phoneNumber.value);
             placeholder="9 8765 4321"
             maxlength="11"
             style="min-width: 0;"
-            class="w-[65%] sm:w-[70%] px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            class="w-[65%] sm:w-[70%]"
         />
     </div>
 </template>

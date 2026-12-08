@@ -12,6 +12,7 @@ import ModalConfirmacionEliminar from '../components/ModalConfirmacionEliminar.v
 import LeerHuellaButton from '../components/LeerHuellaButton.vue';
 import TablaHerramientas from '../components/TablaHerramientas.vue';
 import { formatRutForDisplay } from '../utils/rutFormatter';
+import { vDialogFocus } from '../utils/dialogFocus';
 import { Trash2, Plus, Pencil, Users, Building2, Tags, X, MessageCircle, ArrowUp, ArrowDown } from 'lucide-vue-next';
 
 type WhatsappRecipient = {
@@ -587,12 +588,8 @@ onBeforeUnmount(() => {
     <div class="form-page space-y-4">
         <div
             v-if="message"
-            :class="[
-                'p-4 rounded-xl border text-sm font-medium',
-                message.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-600/10 dark:text-emerald-200 dark:border-emerald-500/40'
-                    : 'bg-red-50 text-red-900 border-red-200 dark:bg-red-500/10 dark:text-red-200 dark:border-red-500/40'
-            ]"
+            :class="['message-banner font-medium', message.type === 'success' ? 'message-success' : 'message-error']"
+            :role="message.type === 'error' ? 'alert' : 'status'"
         >
             {{ message.text }}
         </div>
@@ -608,7 +605,7 @@ onBeforeUnmount(() => {
                 >
                     <Users class="w-4 h-4" />
                     Personas
-                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10">{{ personasCount }}</span>
+                    <span class="pill !px-2 !py-0 text-[11px] num">{{ personasCount }}</span>
                 </button>
                 <button
                     type="button"
@@ -619,7 +616,7 @@ onBeforeUnmount(() => {
                 >
                     <Building2 class="w-4 h-4" />
                     Instituciones
-                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10">{{ institucionesCount }}</span>
+                    <span class="pill !px-2 !py-0 text-[11px] num">{{ institucionesCount }}</span>
                 </button>
             </div>
 
@@ -692,7 +689,7 @@ onBeforeUnmount(() => {
                         >
                             <MessageCircle class="h-4 w-4" /> WhatsApp
                         </button>
-                        <button class="btn btn-outline h-10 px-3 bg-[var(--bg-card)] text-red-600 hover:bg-red-50 border-red-200/60" type="button" @click="clearPersonaSelection" title="Limpiar selección">
+                        <button class="btn btn-ghost h-10 px-3 bg-[var(--bg-card)] !border-[var(--card-border)]" type="button" @click="clearPersonaSelection" title="Limpiar selección" aria-label="Limpiar selección">
                             <X class="h-4 w-4" />
                         </button>
                     </div>
@@ -700,18 +697,18 @@ onBeforeUnmount(() => {
 
                 <div class="list-scroll" tabindex="0" aria-label="Listado de personas" role="region">
                     <table ref="tablaPersonas" class="list-table list-pin-first list-selection">
-                        <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        <thead>
                             <tr>
-                                <th class="w-16 px-4 py-3 text-center no-print">
+                                <th class="w-16 text-center no-print">
                                     <input
                                         type="checkbox"
                                         class="selection-checkbox"
                                         :checked="allVisiblePersonasSelected"
+                                        aria-label="Seleccionar todas las personas visibles"
                                         @change="toggleAllVisiblePersonas(($event.target as HTMLInputElement).checked)"
                                     >
-                                    <span class="sr-only">Seleccionar todas las personas visibles</span>
                                 </th>
-                                <th class="list-pin min-w-[220px] px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleSort('nombre')">
+                                <th class="list-pin min-w-[220px] cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="sortKey === 'nombre' ? (sortAsc ? 'ascending' : 'descending') : undefined" @click="toggleSort('nombre')">
                                     <div class="flex items-center gap-2">
                                         Persona
                                         <ArrowUp v-if="sortKey === 'nombre' && sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -719,7 +716,7 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleSort('contacto')">
+                                <th class="cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="sortKey === 'contacto' ? (sortAsc ? 'ascending' : 'descending') : undefined" @click="toggleSort('contacto')">
                                     <div class="flex items-center gap-2">
                                         Contacto
                                         <ArrowUp v-if="sortKey === 'contacto' && sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -727,7 +724,7 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="w-44 px-4 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleSort('ubicacion')">
+                                <th class="w-44 cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="sortKey === 'ubicacion' ? (sortAsc ? 'ascending' : 'descending') : undefined" @click="toggleSort('ubicacion')">
                                     <div class="flex items-center gap-2">
                                         Ubicación
                                         <ArrowUp v-if="sortKey === 'ubicacion' && sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -735,8 +732,8 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-left">Etiquetas</th>
-                                <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleSort('gestor')">
+                                <th>Etiquetas</th>
+                                <th class="cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="sortKey === 'gestor' ? (sortAsc ? 'ascending' : 'descending') : undefined" @click="toggleSort('gestor')">
                                     <div class="flex items-center gap-2">
                                         Gestor asignado
                                         <ArrowUp v-if="sortKey === 'gestor' && sortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -744,15 +741,15 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-right no-print">Acciones</th>
+                                <th class="text-right no-print">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
+                        <tbody class="bg-[var(--bg-card)]">
                             <tr v-if="loading">
-                                <td colspan="7" class="px-6 py-8 text-center text-gray-500" role="status">Cargando personas…</td>
+                                <td colspan="7" role="status">Cargando personas…</td>
                             </tr>
                             <tr v-else-if="filteredPersonas.length === 0">
-                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
+                                <td colspan="7" role="status">No hay coincidencias para este filtro.</td>
                             </tr>
                             <tr
                                 v-else
@@ -760,19 +757,20 @@ onBeforeUnmount(() => {
                                 :key="persona.id"
                                 :id="`persona-row-${persona.id}`"
                                 :class="[
-                                    'transition-all hover:bg-black/5 dark:hover:bg-white/5',
+                                    'transition-colors',
                                     { 'highlighted-row ring-1 ring-[var(--accent-color)]': highlightedPersonaId === persona.id }
                                 ]"
                             >
-                                <td class="w-16 px-4 py-4 text-center align-middle">
+                                <td class="w-16 text-center align-middle">
                                     <input
                                         type="checkbox"
                                         class="selection-checkbox"
                                         :checked="isPersonaSelected(persona.id)"
+                                        :aria-label="`Seleccionar ${persona.nombreCompleto || 'persona'}`"
                                         @change="setPersonaSelected(persona.id, ($event.target as HTMLInputElement).checked)"
                                     >
                                 </td>
-                                <td class="list-pin min-w-[220px] px-6 py-4 text-sm">
+                                <td class="list-pin min-w-[220px]">
                                     <div class="flex items-center gap-3">
                                         <button
                                             v-if="persona.fotoUrl"
@@ -791,16 +789,16 @@ onBeforeUnmount(() => {
                                                 loading="lazy"
                                             >
                                         </button>
-                                        <div v-else class="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-semibold text-gray-400 ring-1 ring-[var(--card-border)]">
+                                        <div v-else class="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-muted)] ring-1 ring-[var(--card-border)]">
                                             {{ (persona.nombreCompleto || '?').slice(0, 1).toUpperCase() }}
                                         </div>
                                         <div>
                                             <p class="whitespace-nowrap font-semibold text-[var(--text-primary)]">{{ persona.nombreCompleto || 'Sin nombre' }}</p>
-                                            <p class="text-xs text-gray-500">{{ formatRutForDisplay(persona.identificador || '') }}</p>
+                                            <p class="text-xs text-[var(--text-muted)]">{{ formatRutForDisplay(persona.identificador || '') }}</p>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-[var(--text-muted)]">
+                                <td class="text-[var(--text-muted)]">
                                     <p>{{ persona.correo || 'Sin correo' }}</p>
                                     <a
                                         v-if="whatsappUrl(persona.telefono)"
@@ -811,26 +809,26 @@ onBeforeUnmount(() => {
                                     >
                                         {{ persona.telefono }}
                                     </a>
-                                    <p v-else class="text-xs text-gray-500">{{ persona.telefono || 'Sin teléfono' }}</p>
+                                    <p v-else class="text-xs text-[var(--text-muted)]">{{ persona.telefono || 'Sin teléfono' }}</p>
                                 </td>
-                                <td class="w-44 max-w-44 px-4 py-4 text-sm text-[var(--text-muted)]">
+                                <td class="w-44 max-w-44 text-[var(--text-muted)]">
                                     <p>{{ persona.comuna || 'Sin comuna' }}</p>
-                                    <p class="truncate text-xs text-gray-500" :title="persona.direccion || 'Sin dirección registrada'">{{ persona.direccion || 'Sin dirección registrada' }}</p>
+                                    <p class="truncate text-xs text-[var(--text-muted)]" :title="persona.direccion || 'Sin dirección registrada'">{{ persona.direccion || 'Sin dirección registrada' }}</p>
                                 </td>
-                                <td class="px-6 py-4 text-sm">
+                                <td>
                                     <div v-if="persona.etiquetas?.length" class="flex flex-wrap gap-1.5">
                                         <span
                                             v-for="etiqueta in persona.etiquetas"
                                             :key="etiqueta.id"
                                             class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
-                                            :style="{ backgroundColor: etiqueta.color || '#e0f2fe', color: etiqueta.color ? '#111827' : '#0369a1' }"
+                                            :style="{ backgroundColor: etiqueta.color || 'var(--accent-color-muted)', color: etiqueta.color ? '#111827' : 'var(--accent-color)' }"
                                         >
                                             {{ etiqueta.nombre }}
                                         </span>
                                     </div>
-                                    <span v-else class="text-xs text-gray-400">Sin etiquetas</span>
+                                    <span v-else class="text-xs text-[var(--text-muted)]">Sin etiquetas</span>
                                 </td>
-                                <td class="px-6 py-4 text-sm">
+                                <td>
                                     <button
                                         v-if="persona.gestorId"
                                         class="inline-flex items-center gap-2 rounded-full border border-[var(--card-border)] px-3 py-1 text-[13px] font-medium text-[var(--accent-color)] hover:bg-[var(--accent-color-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/40"
@@ -838,18 +836,18 @@ onBeforeUnmount(() => {
                                     >
                                         {{ getGestorLabel(persona) }}
                                     </button>
-                                    <span v-else class="text-gray-400 text-sm">Sin asignar</span>
+                                    <span v-else class="text-[var(--text-muted)] text-sm">Sin asignar</span>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td>
                                     <div class="flex items-center justify-end gap-2">
                                         <button
-                                            class="inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                                            type="button" class="inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
                                             @click="startEdit(persona)"
                                         >
                                             <Pencil class="w-3.5 h-3.5" /> Editar
                                         </button>
                                         <button
-                                            class="inline-flex items-center gap-1 rounded-full border border-red-200/60 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-500/50 dark:text-red-200"
+                                            type="button" class="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--color-destructive)_35%,var(--card-border))] px-3 py-1.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)]"
                                             @click="confirmDelete(persona)"
                                         >
                                             <Trash2 class="w-3.5 h-3.5" /> Eliminar
@@ -875,9 +873,9 @@ onBeforeUnmount(() => {
 
                 <div class="list-scroll" tabindex="0" aria-label="Listado de instituciones" role="region">
                     <table ref="tablaInstituciones" class="list-table list-pin-first">
-                        <thead class="bg-[var(--surface-muted)]/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        <thead>
                             <tr>
-                                <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleInstSort('nombre')">
+                                <th class="cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="instSortKey === 'nombre' ? (instSortAsc ? 'ascending' : 'descending') : undefined" @click="toggleInstSort('nombre')">
                                     <div class="flex items-center gap-2">
                                         Institución
                                         <ArrowUp v-if="instSortKey === 'nombre' && instSortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -885,7 +883,7 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleInstSort('contacto')">
+                                <th class="cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="instSortKey === 'contacto' ? (instSortAsc ? 'ascending' : 'descending') : undefined" @click="toggleInstSort('contacto')">
                                     <div class="flex items-center gap-2">
                                         Contacto
                                         <ArrowUp v-if="instSortKey === 'contacto' && instSortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -893,7 +891,7 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none group" @click="toggleInstSort('ubicacion')">
+                                <th class="cursor-pointer hover:bg-[var(--surface-strong)] transition-colors select-none group" :aria-sort="instSortKey === 'ubicacion' ? (instSortAsc ? 'ascending' : 'descending') : undefined" @click="toggleInstSort('ubicacion')">
                                     <div class="flex items-center gap-2">
                                         Ubicación
                                         <ArrowUp v-if="instSortKey === 'ubicacion' && instSortAsc" class="w-4 h-4 text-[var(--accent-color)]" />
@@ -901,45 +899,45 @@ onBeforeUnmount(() => {
                                         <ArrowUp v-else class="w-4 h-4 opacity-0 group-hover:opacity-30 transition-opacity" />
                                     </div>
                                 </th>
-                                <th class="px-6 py-3 text-right no-print">Acciones</th>
+                                <th class="text-right no-print">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
+                        <tbody class="bg-[var(--bg-card)]">
                             <tr v-if="loading">
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500" role="status">Cargando instituciones…</td>
+                                <td colspan="4" role="status">Cargando instituciones…</td>
                             </tr>
                             <tr v-else-if="filteredInstituciones.length === 0">
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">No hay coincidencias para este filtro.</td>
+                                <td colspan="4" role="status">No hay coincidencias para este filtro.</td>
                             </tr>
                             <tr
                                 v-else
                                 v-for="inst in sortedFilteredInstituciones"
                                 :key="inst.id"
-                                class="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                                class="transition-colors"
                             >
-                                <td class="px-6 py-4 text-sm">
+                                <td>
                                     <p class="font-semibold text-[var(--text-primary)]">{{ inst.nombreCompleto }}</p>
-                                    <p class="text-xs text-gray-500">{{ formatRutForDisplay(inst.identificador || '') }}</p>
+                                    <p class="text-xs text-[var(--text-muted)]">{{ formatRutForDisplay(inst.identificador || '') }}</p>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-[var(--text-muted)]">
+                                <td class="text-[var(--text-muted)]">
                                     <p>{{ inst.correo || 'Sin correo' }}</p>
                                     <a v-if="whatsappUrl(inst.telefono)" :href="whatsappUrl(inst.telefono)" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-[var(--accent-color)] underline" :aria-label="`WhatsApp: ${inst.telefono}`"><MessageCircle :size="12" /> {{ inst.telefono }}</a>
-                                    <p v-else class="text-xs text-gray-500">{{ inst.telefono || 'Sin teléfono' }}</p>
+                                    <p v-else class="text-xs text-[var(--text-muted)]">{{ inst.telefono || 'Sin teléfono' }}</p>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-[var(--text-muted)]">
+                                <td class="text-[var(--text-muted)]">
                                     <p>{{ inst.comuna || 'Sin comuna' }}</p>
-                                    <p class="text-xs text-gray-500 truncate">{{ inst.direccion || 'Sin dirección registrada' }}</p>
+                                    <p class="text-xs text-[var(--text-muted)] truncate">{{ inst.direccion || 'Sin dirección registrada' }}</p>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td>
                                     <div class="flex items-center justify-end gap-2">
                                         <button
-                                            class="inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                                            type="button" class="inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
                                             @click="startEdit(inst)"
                                         >
                                             <Pencil class="w-3.5 h-3.5" /> Editar
                                         </button>
                                         <button
-                                            class="inline-flex items-center gap-1 rounded-full border border-red-200/60 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-500/50 dark:text-red-200"
+                                            type="button" class="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--color-destructive)_35%,var(--card-border))] px-3 py-1.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)]"
                                             @click="confirmDelete(inst)"
                                         >
                                             <Trash2 class="w-3.5 h-3.5" /> Eliminar
@@ -955,31 +953,31 @@ onBeforeUnmount(() => {
         </section>
 
         <div v-if="isWhatsappModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm">
-            <div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-2xl">
+            <div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="whatsapp-modal-title" v-dialog-focus="closeWhatsappModal">
                 <div class="flex items-start justify-between gap-4 border-b border-[var(--card-border)] px-5 py-4">
                     <div>
                         <p class="text-xs uppercase tracking-[0.25em] text-[var(--accent-color)]">WhatsApp asistido</p>
-                        <h3 class="text-lg font-semibold text-[var(--text-primary)]">Enviar mensaje a personas seleccionadas</h3>
+                        <h3 id="whatsapp-modal-title" class="text-lg font-semibold text-[var(--text-primary)]">Enviar mensaje a personas seleccionadas</h3>
                         <p class="text-sm text-[var(--text-muted)]">
                             {{ selectedVisiblePersonasCount }} seleccionada(s) en la lista visible · {{ whatsappRecipients.length }} destinatario(s) válidos · {{ whatsappInvalidCount }} sin teléfono válido
                         </p>
                     </div>
-                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] hover:bg-black/5 dark:hover:bg-white/10" @click="closeWhatsappModal">
+                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--surface-muted)]" aria-label="Cerrar WhatsApp asistido" @click="closeWhatsappModal">
                         <X class="h-5 w-5" />
                     </button>
                 </div>
 
                 <div class="space-y-4 p-5">
                     <div>
-                        <label class="mb-1 block text-sm font-semibold">Mensaje</label>
-                        <textarea v-model="whatsappMessage" rows="4" class="compact-control" placeholder="Escribe el mensaje para WhatsApp"></textarea>
+                        <label for="whatsapp-mensaje" class="mb-1 block text-sm font-semibold">Mensaje</label>
+                        <textarea id="whatsapp-mensaje" v-model="whatsappMessage" rows="4" class="compact-control" placeholder="Escribe el mensaje para WhatsApp"></textarea>
                         <p class="mt-1 text-xs text-[var(--text-muted)]">Variables disponibles: <strong>{nombre}</strong>, <strong>{nombreCompleto}</strong>, <strong>{rut}</strong>, <strong>{comuna}</strong>.</p>
                     </div>
 
                     <div v-if="currentWhatsappRecipient" class="rounded-2xl border border-[var(--card-border)] bg-[var(--surface-muted)]/30 p-4">
                         <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div class="flex items-center gap-3">
-                                <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-[var(--accent-color)]/10">
+                                <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-[var(--accent-color-muted)]">
                                     <img v-if="currentWhatsappRecipient.persona.fotoUrl" :src="currentWhatsappRecipient.persona.fotoUrl" class="h-full w-full object-cover" />
                                     <span v-else class="flex h-full w-full items-center justify-center text-sm font-bold text-[var(--accent-color)]">
                                         {{ whatsappInitial(currentWhatsappRecipient.persona) }}
@@ -996,8 +994,8 @@ onBeforeUnmount(() => {
                             <span
                                 class="inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-semibold"
                                 :class="openedWhatsappIds.has(currentWhatsappRecipient.persona.id)
-                                    ? 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-200'
-                                    : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-200'"
+                                    ? 'bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] text-[var(--color-success)]'
+                                    : 'bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] text-[var(--color-warning)]'"
                             >
                                 {{ openedWhatsappIds.has(currentWhatsappRecipient.persona.id) ? 'Abierto' : 'Pendiente' }}
                             </span>
@@ -1048,23 +1046,23 @@ onBeforeUnmount(() => {
         />
 
         <div v-if="isGestionarEtiquetasModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm">
-            <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-2xl">
+            <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--bg-card)] shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="etiquetas-modal-title" v-dialog-focus="closeGestionarEtiquetasModal">
                 <div class="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-4">
-                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">Gestionar Etiquetas</h3>
-                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] hover:bg-black/5 dark:hover:bg-white/10" @click="closeGestionarEtiquetasModal">
+                    <h3 id="etiquetas-modal-title" class="text-lg font-semibold text-[var(--text-primary)]">Gestionar Etiquetas</h3>
+                    <button type="button" class="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--surface-muted)]" aria-label="Cerrar gestión de etiquetas" @click="closeGestionarEtiquetasModal">
                         <X class="h-5 w-5" />
                     </button>
                 </div>
                 <div class="p-5 space-y-4">
                     <form @submit.prevent="crearEtiquetaRapida" class="flex gap-2">
-                        <input v-model="nuevaEtiquetaNombre" class="compact-control h-10 flex-1" placeholder="Nombre de la nueva etiqueta" required>
+                        <input v-model="nuevaEtiquetaNombre" aria-label="Nombre de la nueva etiqueta" class="compact-control h-10 flex-1" placeholder="Nombre de la nueva etiqueta" required>
                         <button type="submit" class="btn btn-primary h-10">Crear</button>
                     </form>
                     <div class="max-h-[300px] overflow-y-auto space-y-2 mt-4">
-                        <p v-if="etiquetas.length === 0" class="text-sm text-gray-500 text-center py-4">No hay etiquetas creadas.</p>
+                        <p v-if="etiquetas.length === 0" class="state-empty !py-4">No hay etiquetas creadas.</p>
                         <div v-for="etiqueta in etiquetas" :key="etiqueta.id" class="flex items-center justify-between p-3 rounded-xl border border-[var(--card-border)] bg-[var(--surface-muted)]/30">
                             <span class="text-sm font-semibold">{{ etiqueta.nombre }}</span>
-                            <button type="button" class="text-red-500 hover:text-red-700 p-1.5 rounded-md hover:bg-red-50 transition-colors" title="Eliminar etiqueta" @click="eliminarEtiqueta(etiqueta.id)">
+                            <button type="button" class="text-[var(--color-destructive)] p-1.5 rounded-md hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)] transition-colors" title="Eliminar etiqueta" :aria-label="`Eliminar etiqueta ${etiqueta.nombre}`" @click="eliminarEtiqueta(etiqueta.id)">
                                 <Trash2 class="w-4 h-4" />
                             </button>
                         </div>
@@ -1098,7 +1096,7 @@ onBeforeUnmount(() => {
     transform: scale(0);
     transition: transform 120ms ease-in-out;
     clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
-    background: white;
+    background: var(--on-accent);
 }
 
 .selection-checkbox:checked {

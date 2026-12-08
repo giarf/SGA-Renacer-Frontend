@@ -259,13 +259,14 @@ onMounted(async () => {
                 >
                     <template #locked-empty>
                         <span v-if="resolviendoYo">Identificando tu persona...</span>
-                        <span v-else class="text-red-600">{{ errorYo || 'No se encontró tu persona en el sistema.' }} Pide a un administrador que revise tu ficha.</span>
+                        <span v-else class="text-[var(--color-destructive)]">{{ errorYo || 'No se encontró tu persona en el sistema.' }} Pide a un administrador que revise tu ficha.</span>
                     </template>
                 </EntidadSelector>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Programa o actividad *</label>
+                    <label for="solicitud-programa" class="block mb-1">Programa o actividad <span class="form-required">*</span></label>
                     <input
+                        id="solicitud-programa"
                         v-model="programa"
                         type="text"
                         class="compact-control"
@@ -276,16 +277,18 @@ onMounted(async () => {
 
             <div class="grid grid-cols-1 gap-4 border-t border-[var(--card-border)] px-5 py-4 md:grid-cols-2">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                    <label for="solicitud-fecha" class="block mb-1">Fecha</label>
                     <input
+                        id="solicitud-fecha"
                         v-model="fechaSolicitud"
                         type="date"
                         class="compact-control"
                     />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Hora</label>
+                    <label for="solicitud-hora" class="block mb-1">Hora</label>
                     <input
+                        id="solicitud-hora"
                         v-model="horaSolicitud"
                         type="time"
                         class="compact-control"
@@ -314,7 +317,7 @@ onMounted(async () => {
                             v-if="showCatalogDropdown && catalogQuery.length >= 2"
                             class="dropdown-panel absolute z-10 mt-1 max-h-56 w-full overflow-y-auto"
                         >
-                            <div v-if="catalogLoading" class="p-3 text-sm text-gray-500">Buscando...</div>
+                            <div v-if="catalogLoading" class="p-3 text-sm text-[var(--text-muted)]" role="status">Buscando...</div>
                             <template v-else>
                                 <button
                                     v-for="item in catalogResults"
@@ -322,10 +325,10 @@ onMounted(async () => {
                                     type="button"
                                     @click="selectCatalogResult(item)"
                                 >
-                                    <p class="font-medium text-gray-900">{{ item.nombre }}</p>
-                                    <p class="text-xs text-gray-500">{{ item.categoria }} · Stock: {{ item.stockActual }}</p>
+                                    <p class="font-medium text-[var(--text-primary)]">{{ item.nombre }}</p>
+                                    <p class="text-xs text-[var(--text-muted)]">{{ item.categoria }} · Stock: {{ item.stockActual }}</p>
                                 </button>
-                                <div v-if="catalogResults.length === 0" class="p-3 text-center text-sm text-gray-500 space-y-2">
+                                <div v-if="catalogResults.length === 0" class="p-3 text-center text-sm text-[var(--text-muted)] space-y-2" role="status">
                                     <p>Sin resultados para "{{ catalogQuery }}".</p>
                                     <p v-if="!esAdmin" class="text-xs">Si no está, agrégalo en “Manual”.</p>
                                     <button
@@ -342,8 +345,9 @@ onMounted(async () => {
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Cantidad</label>
+                            <label for="solicitud-cantidad-catalogo" class="block mb-1">Cantidad</label>
                             <input
+                                id="solicitud-cantidad-catalogo"
                                 v-model.number="cantidadCatalog"
                                 type="number"
                                 min="1"
@@ -361,8 +365,9 @@ onMounted(async () => {
                 <div class="space-y-3 border-t border-[var(--card-border)] pt-4 md:border-l md:border-t-0 md:pl-4 md:pt-0">
                     <h4 class="form-section-title !mb-0">Manual</h4>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                        <label for="solicitud-descripcion-manual" class="block mb-1">Descripción</label>
                         <input
+                            id="solicitud-descripcion-manual"
                             v-model="manualDescripcion"
                             type="text"
                             class="compact-control"
@@ -371,8 +376,9 @@ onMounted(async () => {
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Cantidad</label>
+                            <label for="solicitud-cantidad-manual" class="block mb-1">Cantidad</label>
                             <input
+                                id="solicitud-cantidad-manual"
                                 v-model.number="cantidadManual"
                                 type="number"
                                 min="1"
@@ -395,31 +401,31 @@ onMounted(async () => {
                 </div>
                 <div v-if="items.length" class="flat-table list-scroll" tabindex="0" role="region" aria-label="Ítems solicitados">
                     <table ref="tablaItems" class="list-table list-pin-first">
-                        <thead class="bg-[var(--surface-muted)]">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Ítem</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tipo</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cantidad</th>
-                                <th class="no-print px-4 py-2"></th>
+                                <th scope="col">Ítem</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col" class="num">Cantidad</th>
+                                <th scope="col" class="no-print"><span class="sr-only">Acciones</span></th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--card-border)] bg-[var(--bg-card)]">
+                        <tbody>
                             <tr v-for="item in items" :key="item.id">
-                                <td class="px-4 py-3 text-sm text-gray-900">{{ item.nombre }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-500">
+                                <td class="text-sm text-[var(--text-primary)]">{{ item.nombre }}</td>
+                                <td class="text-sm text-[var(--text-muted)]">
                                     {{ item.itemCatalogoId ? 'Catálogo' : 'Manual' }}
                                 </td>
-                                <td class="px-4 py-3 text-sm font-semibold text-gray-900">{{ item.cantidadRequerida }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <button class="inline-flex items-center gap-1 text-sm text-red-600" @click="removeItem(item.id)">
-                                        <Trash2 class="w-4 h-4" /> Eliminar
+                                <td class="num text-sm font-semibold text-[var(--text-primary)]">{{ item.cantidadRequerida }}</td>
+                                <td class="no-print text-right">
+                                    <button type="button" class="btn btn-ghost btn-sm !text-[var(--color-destructive)]" @click="removeItem(item.id)">
+                                        <Trash2 class="w-4 h-4" aria-hidden="true" /> Eliminar
                                     </button>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-                <p v-else class="text-sm text-gray-500">Todavía no agregas ítems a la solicitud.</p>
+                <p v-else class="text-sm text-[var(--text-muted)]">Todavía no agregas ítems a la solicitud.</p>
             </div>
 
             <div class="form-actions flex justify-end border-t px-5 py-4">
