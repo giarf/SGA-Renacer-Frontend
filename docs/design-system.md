@@ -21,18 +21,18 @@ Semantic tokens (`--color-*`, `--space-*`, `--radius-*`, `--motion-*`, `--font-*
 
 | Token | Light | Dark | Contrast check |
 |-------|-------|------|----------------|
-| `--color-primary` / `--accent-color` | `#0E7490` | `#22B8D6` | on-primary 5.36:1 (white) / 6.92:1 (`#06232C`) |
-| `--color-on-primary` / `--on-accent` | `#FFFFFF` | `#06232C` | |
-| `--color-background` / `--bg-base` | `#F3F7F9` | `#0E171C` | |
-| `--color-card` / `--bg-card` | `#FFFFFF` | `#16232A` | |
-| `--color-foreground` / `--text-primary` | `#13232B` | `#E8F1F5` | 15:1 |
-| `--color-muted-foreground` / `--text-muted` | `#475569` | `#94A6B3` | 7.1:1 / 6.4:1 |
-| `--color-border` / `--card-border` | `#D5E1E7` | `#26363F` | |
+| `--color-primary` / `--accent-color` | `#0E7490` | `#38BDF8` | on-primary 5.36:1 (white) / 7.83:1 (`#04202E`) |
+| `--color-on-primary` / `--on-accent` | `#FFFFFF` | `#04202E` | |
+| `--color-background` / `--bg-base` | `#F3F7F9` | `#09090B` | |
+| `--color-card` / `--bg-card` | `#FFFFFF` | `#121214` | |
+| `--color-foreground` / `--text-primary` | `#13232B` | `#EDEDEF` | 15:1 / 16:1 |
+| `--color-muted-foreground` / `--text-muted` | `#475569` | `#A1A1AA` | 7.1:1 / 7.3:1 |
+| `--color-border` / `--card-border` | `#D5E1E7` | `#26262A` | |
 | `--color-destructive` / `--input-error` | `#B42318` | `#FDA29B` | |
 | `--color-success` | `#15803D` | `#4ADE80` | |
-| `--color-ring` / `--focus-ring` | `#0E7490` | `#67D4EA` | |
+| `--color-ring` / `--focus-ring` | `#0E7490` | `#7DD3FC` | |
 
-Note: in dark mode the accent is light, so text on accent fills must use `var(--on-accent)`, not `text-white` / `#fff`.
+Dark mode uses neutral near-black surfaces (zinc scale, no teal tint) with a sky-blue accent. Note: in dark mode the accent is light, so text on accent fills must use `var(--on-accent)`, not `text-white` / `#fff`.
 
 ## UX guidelines applied
 
