@@ -69,6 +69,12 @@ const rows = computed(() => (detalle.value?.participantes ?? []).filter(p =>
     matchesSearch(filtro.value, p.beneficiario.nombreCompleto, ...padrinosDe(p).flatMap(a => [a.nombreCompleto, a.gestor]),
         ...columnasFicha.value.map(c => textoFicha(p, c))) &&
     cumpleFiltros(p, filtros.value, detalle.value?.columnas ?? [])));
+/** Con varios padrinos, cada uno ocupa su propia fila; lo compartido del beneficiario se muestra una vez (rowspan). */
+const filasDe = (p: ParticipanteCampana) => p.padrino ? padrinosDe(p) : [null];
+const porPadrino = (c: ColumnaCampana) => campoDe(c)?.persona === 'padrino' || (c.tipo === 'whatsapp' && c.destinatario === 'colaborador');
+/** El participante visto desde uno de sus padrinos, para leer los datos de ficha de ese padrino. */
+const vistaPadrino = (p: ParticipanteCampana, a: ParticipanteCampana['padrino']): ParticipanteCampana => ({ ...p, padrino: a ?? p.padrino, padrinosAdicionales: [] });
+const fichaFila = (p: ParticipanteCampana, a: ParticipanteCampana['padrino'], c: ColumnaCampana) => campoDe(c)?.persona === 'padrino' ? vistaPadrino(p, a) : p;
 const checkpoints = computed(() => detalle.value?.columnas.filter(c => c.tipo === 'boolean') ?? []);
 const columnasOpciones = computed(() => detalle.value?.columnas.filter(c => c.tipo === 'select' || c.tipo === 'rating') ?? []);
 const columnaObjetivo = computed(() => detalle.value?.columnas.find(c => String(c.id) === nuevoFiltro.value.objetivo) ?? null);
@@ -399,49 +405,42 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                             </th>
                             <th class="actions-col no-print" aria-label="Acciones" />
                         </tr></thead>
-                        <tbody><tr v-for="p in rows" :key="p.id">
-                            <td class="beneficiary"><span class="cell-name" :title="p.beneficiario.nombreCompleto">{{ p.beneficiario.nombreCompleto }}</span><a v-if="whatsappUrl(p.beneficiario.telefono)" :href="whatsappUrl(p.beneficiario.telefono)" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${p.beneficiario.nombreCompleto}`"><MessageCircle :size="12" /> {{ p.beneficiario.telefono }}</a></td>
+                        <tbody><template v-for="p in rows" :key="p.id"><tr v-for="(a, i) in filasDe(p)" :key="`${p.id}-${a?.id ?? 0}`" :class="{ 'sponsor-row': i > 0 }">
+                            <td v-if="i === 0" class="beneficiary" :rowspan="filasDe(p).length"><span class="cell-name" :title="p.beneficiario.nombreCompleto">{{ p.beneficiario.nombreCompleto }}</span><a v-if="whatsappUrl(p.beneficiario.telefono)" :href="whatsappUrl(p.beneficiario.telefono)" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${p.beneficiario.nombreCompleto}`"><MessageCircle :size="12" /> {{ p.beneficiario.telefono }}</a></td>
                             <td class="sponsor">
                                 <div class="sponsor-cell">
-                                    <div v-if="p.padrino" class="sponsor-info">
-                                        <span class="cell-name" :title="p.padrino.nombreCompleto">{{ p.padrino.nombreCompleto }}<span v-if="padrinoCount(p.padrino.id) > 1" class="count-badge" :title="`${padrinoCount(p.padrino.id)} beneficiarios en esta campaña`">{{ padrinoCount(p.padrino.id) }}</span></span>
-                                        <a v-if="whatsappUrl(p.padrino.telefono)" :href="whatsappUrl(p.padrino.telefono)" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${p.padrino.nombreCompleto}`"><MessageCircle :size="12" /> {{ p.padrino.telefono }}</a>
-                                        <span v-else class="muted-sm">Sin WhatsApp</span>
-                                    </div>
-                                    <span v-else class="unassigned">Sin asignar</span>
-                                    <button type="button" class="icon-btn row-edit" :disabled="cerrada || working || loading" :aria-label="p.padrino ? `Cambiar padrino de ${p.beneficiario.nombreCompleto}` : `Asignar padrino a ${p.beneficiario.nombreCompleto}`" :title="p.padrino ? 'Cambiar asignación' : 'Asignar padrino / madrina'" @click="open('padrino', p)"><Pencil v-if="p.padrino" :size="13" /><Plus v-else :size="13" /></button>
-                                </div>
-                                <div v-for="a in p.padrinosAdicionales ?? []" :key="a.id" class="sponsor-cell sponsor-extra">
-                                    <div class="sponsor-info">
+                                    <div v-if="a" class="sponsor-info">
                                         <span class="cell-name" :title="a.nombreCompleto">{{ a.nombreCompleto }}<span v-if="padrinoCount(a.id) > 1" class="count-badge" :title="`${padrinoCount(a.id)} beneficiarios en esta campaña`">{{ padrinoCount(a.id) }}</span></span>
                                         <a v-if="whatsappUrl(a.telefono)" :href="whatsappUrl(a.telefono)" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${a.nombreCompleto}`"><MessageCircle :size="12" /> {{ a.telefono }}</a>
                                         <span v-else class="muted-sm">Sin WhatsApp</span>
                                     </div>
-                                    <button type="button" class="icon-btn row-edit no-print" :disabled="cerrada || working || loading" :aria-label="`Quitar a ${a.nombreCompleto} como padrino de ${p.beneficiario.nombreCompleto}`" title="Quitar este padrino / madrina" @click="quitarPadrinoAdicional(p, a.id)"><X :size="13" /></button>
+                                    <span v-else class="unassigned">Sin asignar</span>
+                                    <button v-if="i === 0" type="button" class="icon-btn row-edit" :disabled="cerrada || working || loading" :aria-label="a ? `Cambiar padrino de ${p.beneficiario.nombreCompleto}` : `Asignar padrino a ${p.beneficiario.nombreCompleto}`" :title="a ? 'Cambiar asignación' : 'Asignar padrino / madrina'" @click="open('padrino', p)"><Pencil v-if="a" :size="13" /><Plus v-else :size="13" /></button>
+                                    <button v-else-if="a" type="button" class="icon-btn row-edit no-print" :disabled="cerrada || working || loading" :aria-label="`Quitar a ${a.nombreCompleto} como padrino de ${p.beneficiario.nombreCompleto}`" title="Quitar este padrino / madrina" @click="quitarPadrinoAdicional(p, a.id)"><X :size="13" /></button>
                                 </div>
-                                <button v-if="p.padrino" type="button" class="add-sponsor row-edit no-print" :disabled="cerrada || working || loading" :aria-label="`Agregar otro padrino a ${p.beneficiario.nombreCompleto}`" @click="open('padrinoExtra', p)"><UserPlus :size="12" /> Otro padrino</button>
+                                <button v-if="a && i === filasDe(p).length - 1" type="button" class="add-sponsor row-edit no-print" :disabled="cerrada || working || loading" :aria-label="`Agregar otro padrino a ${p.beneficiario.nombreCompleto}`" @click="open('padrinoExtra', p)"><UserPlus :size="12" /> Otro padrino</button>
                             </td>
-                            <td v-for="c in detalle.columnas" :key="c.id" :class="`col-${c.tipo}`">
-                                <template v-if="c.tipo === 'ficha'">
-                                    <template v-if="campoDe(c)?.campo === 'apoderado' && typeof datoFicha(p, c) === 'object'">
-                                        <span class="cell-name">{{ (datoFicha(p, c) as { nombre: string }).nombre }}<small v-if="(datoFicha(p, c) as { parentesco?: string }).parentesco" class="muted-sm"> · {{ (datoFicha(p, c) as { parentesco?: string }).parentesco }}</small></span>
-                                        <a v-if="whatsappUrl((datoFicha(p, c) as { telefono?: string }).telefono)" :href="whatsappUrl((datoFicha(p, c) as { telefono?: string }).telefono)" target="_blank" rel="noopener noreferrer" class="phone"><MessageCircle :size="12" /> {{ (datoFicha(p, c) as { telefono?: string }).telefono }}</a>
-                                    </template>
-                                    <template v-else-if="campoDe(c)?.campo === 'gestor' && textoFicha(p, c)">
-                                        <span class="cell-name">{{ textoFicha(p, c) }}</span>
-                                        <a v-if="whatsappUrl(telefonoGestor(p, c))" :href="whatsappUrl(telefonoGestor(p, c))" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${textoFicha(p, c)}`"><MessageCircle :size="12" /> {{ telefonoGestor(p, c) }}</a>
-                                    </template>
-                                    <a v-else-if="campoDe(c)?.campo === 'telefono' && whatsappUrl(textoFicha(p, c))" :href="whatsappUrl(textoFicha(p, c))" target="_blank" rel="noopener noreferrer" class="phone"><MessageCircle :size="12" /> {{ textoFicha(p, c) }}</a>
-                                    <span v-else-if="textoFicha(p, c)" class="ficha-value" :title="textoFicha(p, c)">{{ textoFicha(p, c) }}</span>
-                                    <span v-else class="muted-sm">—</span>
-                                </template>
-                                <CampanaMensajeCelda v-else-if="c.tipo === 'whatsapp'" :mensaje="c.mensaje" :columna-version="c.version" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :telefono="c.destinatario === 'beneficiario' ? p.beneficiario.telefono : p.padrino?.telefono" :readonly="cerrada || busy || loading" :variables="{ nombre: (c.destinatario === 'beneficiario' ? p.beneficiario.nombreCompleto : p.padrino?.nombreCompleto) ?? '', beneficiario: p.beneficiario.nombreCompleto, campana: detalle.campana.nombre, gustos: String(valor(p, 'gustos') ?? '') }" :destinatarios="c.destinatario === 'colaborador' ? padrinosDe(p).map(a => ({ id: a.id, nombre: a.nombreCompleto, telefono: a.telefono })) : undefined" :save-value="v => saveCell(p.id, c.id, v)" />
-                                <CampanaOpcionCelda v-else-if="c.tipo === 'select' || c.tipo === 'rating'" :columna="c" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :readonly="cerrada || busy || loading" :save-value="v => saveCell(p.id, c.id, v)" />
-                                <template v-else-if="cerrada"><span>{{ p.valores[String(c.id)]?.valor === true ? 'Sí' : p.valores[String(c.id)]?.valor === false ? 'No' : p.valores[String(c.id)]?.valor ?? '—' }}</span></template>
-                                <AsistenciaCelda v-else :persona-nombre="p.beneficiario.nombreCompleto" :columna="{ ...c, tipo: c.tipo }" :dato="p.valores[String(c.id)] as ValorAsistencia | undefined" :save-value="async v => await saveCell(p.id, c.id, v) as ValorAsistencia" :title="p.valores[String(c.id)] ? `Última actualización: ${actualizado(p.valores[String(c.id)])}` : undefined" />
-                            </td>
-                            <td class="actions-col"><button type="button" class="icon-btn row-delete" :disabled="cerrada || working || loading" :aria-label="`Retirar a ${p.beneficiario.nombreCompleto}`" title="Retirar de la campaña" @click="open('quitar', p)"><Trash2 :size="14" /></button></td>
-                        </tr></tbody>
+                            <template v-for="c in detalle.columnas" :key="c.id"><td v-if="i === 0 || porPadrino(c)" :class="`col-${c.tipo}`" :rowspan="porPadrino(c) ? undefined : filasDe(p).length">
+                                        <template v-if="c.tipo === 'ficha'"><template v-for="q in [fichaFila(p, a, c)]" :key="q.id">
+                                        <template v-if="campoDe(c)?.campo === 'apoderado' && typeof datoFicha(q, c) === 'object'">
+                                            <span class="cell-name">{{ (datoFicha(q, c) as { nombre: string }).nombre }}<small v-if="(datoFicha(q, c) as { parentesco?: string }).parentesco" class="muted-sm"> · {{ (datoFicha(q, c) as { parentesco?: string }).parentesco }}</small></span>
+                                            <a v-if="whatsappUrl((datoFicha(q, c) as { telefono?: string }).telefono)" :href="whatsappUrl((datoFicha(q, c) as { telefono?: string }).telefono)" target="_blank" rel="noopener noreferrer" class="phone"><MessageCircle :size="12" /> {{ (datoFicha(q, c) as { telefono?: string }).telefono }}</a>
+                                        </template>
+                                        <template v-else-if="campoDe(c)?.campo === 'gestor' && textoFicha(q, c)">
+                                            <span class="cell-name">{{ textoFicha(q, c) }}</span>
+                                            <a v-if="whatsappUrl(telefonoGestor(q, c))" :href="whatsappUrl(telefonoGestor(q, c))" target="_blank" rel="noopener noreferrer" class="phone" :aria-label="`WhatsApp de ${textoFicha(q, c)}`"><MessageCircle :size="12" /> {{ telefonoGestor(q, c) }}</a>
+                                        </template>
+                                        <a v-else-if="campoDe(c)?.campo === 'telefono' && whatsappUrl(textoFicha(q, c))" :href="whatsappUrl(textoFicha(q, c))" target="_blank" rel="noopener noreferrer" class="phone"><MessageCircle :size="12" /> {{ textoFicha(q, c) }}</a>
+                                        <span v-else-if="textoFicha(q, c)" class="ficha-value" :title="textoFicha(q, c)">{{ textoFicha(q, c) }}</span>
+                                        <span v-else class="muted-sm">—</span>
+                                        </template></template>
+                                    <CampanaMensajeCelda v-else-if="c.tipo === 'whatsapp'" :mensaje="c.mensaje" :columna-version="c.version" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :telefono="c.destinatario === 'beneficiario' ? p.beneficiario.telefono : a?.telefono" :readonly="cerrada || busy || loading" :variables="{ nombre: (c.destinatario === 'beneficiario' ? p.beneficiario.nombreCompleto : a?.nombreCompleto) ?? '', beneficiario: p.beneficiario.nombreCompleto, campana: detalle.campana.nombre, gustos: String(valor(p, 'gustos') ?? '') }" :destinatarios="c.destinatario === 'colaborador' ? padrinosDe(p).map(a => ({ id: a.id, nombre: a.nombreCompleto, telefono: a.telefono })) : undefined" :solo-destinatario="c.destinatario === 'colaborador' && filasDe(p).length > 1 && a ? a.id : undefined" :save-value="v => saveCell(p.id, c.id, v)" />
+                                    <CampanaOpcionCelda v-else-if="c.tipo === 'select' || c.tipo === 'rating'" :columna="c" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :readonly="cerrada || busy || loading" :save-value="v => saveCell(p.id, c.id, v)" />
+                                    <template v-else-if="cerrada"><span>{{ p.valores[String(c.id)]?.valor === true ? 'Sí' : p.valores[String(c.id)]?.valor === false ? 'No' : p.valores[String(c.id)]?.valor ?? '—' }}</span></template>
+                                    <AsistenciaCelda v-else :persona-nombre="p.beneficiario.nombreCompleto" :columna="{ ...c, tipo: c.tipo }" :dato="p.valores[String(c.id)] as ValorAsistencia | undefined" :save-value="async v => await saveCell(p.id, c.id, v) as ValorAsistencia" :title="p.valores[String(c.id)] ? `Última actualización: ${actualizado(p.valores[String(c.id)])}` : undefined" />
+                            </td></template>
+                            <td v-if="i === 0" class="actions-col" :rowspan="filasDe(p).length"><button type="button" class="icon-btn row-delete" :disabled="cerrada || working || loading" :aria-label="`Retirar a ${p.beneficiario.nombreCompleto}`" title="Retirar de la campaña" @click="open('quitar', p)"><Trash2 :size="14" /></button></td>
+                        </tr></template></tbody>
                     </table>
                 </div>
                 <div v-else class="empty"><h3>{{ detalle.participantes.length ? 'No hay registros para este filtro' : 'Agrega a los primeros beneficiarios' }}</h3></div>
@@ -561,7 +560,7 @@ th.beneficiary { z-index: 3; }
 .cell-name { display: block; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 .sponsor-cell { display: flex; align-items: flex-start; gap: .25rem; }
 .sponsor-info { flex: 1; min-width: 0; }
-.sponsor-extra { margin-top: .35rem; padding-top: .35rem; border-top: 1px dashed var(--card-border); }
+.campaign-table tbody tr:has(+ .sponsor-row) > td:not([rowspan]) { border-bottom-style: dashed; }
 .add-sponsor { display: inline-flex; align-items: center; gap: .25rem; margin-top: .3rem; font-size: .7rem; color: var(--accent-color); }
 .row-edit, .row-delete { opacity: 0; } tr:hover .row-edit, tr:hover .row-delete, .row-edit:focus-visible, .row-delete:focus-visible { opacity: 1; }
 .unassigned { flex: 1; color: var(--text-muted); font-style: italic; }

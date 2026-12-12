@@ -11,6 +11,8 @@ const props = defineProps<{
     variables: Record<string, string>;
     /** Con más de un destinatario (varios padrinos), cada uno recibe su propio mensaje con su nombre. */
     destinatarios?: DestinatarioMensaje[];
+    /** Muestra solo el mensaje de este destinatario (cuando cada padrino tiene su propia fila). */
+    soloDestinatario?: number;
     saveValue: (dato: GuardarValorCampana) => Promise<ValorCampana>;
 }>();
 const current = computed<MensajeCampana>(() => typeof props.dato?.valor === 'object' && props.dato.valor !== null ? props.dato.valor : { texto: '', enviado: false });
@@ -27,7 +29,7 @@ const url = computed(() => whatsappUrl(props.telefono, rendered.value));
 const varios = computed(() => (props.destinatarios?.length ?? 0) > 1);
 /** A quién ya se le envió. Un mensaje marcado antes de sumar padrinos cuenta como enviado al principal. */
 const enviadoA = computed(() => current.value.enviadoA ?? (current.value.enviado && props.destinatarios?.[0] ? [props.destinatarios[0].id] : []));
-const mensajes = computed(() => (props.destinatarios ?? []).map(d => {
+const mensajes = computed(() => (props.destinatarios ?? []).filter(d => props.soloDestinatario === undefined || d.id === props.soloDestinatario).map(d => {
     const texto = renderPara(d.nombre);
     return { ...d, texto, url: whatsappUrl(d.telefono, texto), enviado: enviadoA.value.includes(d.id) };
 }));
@@ -63,7 +65,7 @@ async function share(destino: string, texto: string, destinatarioId: number | nu
     <div class="message-cell">
         <template v-if="varios">
             <div v-for="m in mensajes" :key="m.id" class="recipient">
-                <p class="recipient-name">Para {{ m.nombre }}</p>
+                <p v-if="soloDestinatario === undefined" class="recipient-name">Para {{ m.nombre }}</p>
                 <p class="preview" :aria-label="`${label} · ${m.nombre}`">{{ m.texto || '—' }}</p>
                 <div class="controls">
                     <button type="button" class="btn btn-primary" :disabled="readonly || saving || !m.url || !m.texto.trim()" @click="share(m.url, m.texto, m.id)">Compartir</button>
