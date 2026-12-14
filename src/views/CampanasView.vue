@@ -298,7 +298,7 @@ async function configurarMensaje(c: ColumnaCampana, mensaje: string, destinatari
 async function cambiarPorPadrino(c: ColumnaCampana) {
     const campaignId = id.value; if (!campaignId) return;
     menuColumna.value = null;
-    await mutate(async () => { await apiService.configurarPorPadrinoCampana(campaignId, c.id, !c.porPadrino, c.version); notice.value = c.porPadrino ? `"${c.nombre}" vuelve a tener un solo valor; se conservó el del padrino principal.` : `"${c.nombre}" ahora tiene un valor por cada padrino.`; });
+    await mutate(async () => { await apiService.configurarPorPadrinoCampana(campaignId, c.id, !c.porPadrino, c.version); notice.value = c.porPadrino ? `"${c.nombre}" vuelve a tener un solo valor por beneficiario; se conservó el de quien apadrina primero.` : `"${c.nombre}" ahora se separa por quien apadrina.`; });
 }
 async function setEstado(estado: EstadoCampana) {
     const c = detalle.value?.campana; if (!c) return;
@@ -472,7 +472,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                     <button type="button" role="menuitem" :disabled="cerrada || working || loading || menuColumnaActual.index === detalle.columnas.length - 1" @click="moverColumna(menuColumnaActual.index, 1); menuColumna = null"><ChevronRight :size="14" /> Mover a la derecha</button>
                     <hr />
                     <template v-if="TIPOS_POR_PADRINO.has(menuColumnaActual.columna.tipo)">
-                        <button type="button" role="menuitemcheckbox" :aria-checked="!!menuColumnaActual.columna.porPadrino" :disabled="cerrada || working || loading" :title="menuColumnaActual.columna.porPadrino ? 'Al desactivarlo se conserva solo el valor del padrino principal' : 'Con doble apadrinamiento, cada padrino tendrá su propio valor'" @click="cambiarPorPadrino(menuColumnaActual.columna)"><Users :size="14" /> {{ menuColumnaActual.columna.porPadrino ? 'Un solo valor por beneficiario' : 'Un valor por cada padrino' }}</button>
+                        <button type="button" role="menuitemcheckbox" :aria-checked="!!menuColumnaActual.columna.porPadrino" :disabled="cerrada || working || loading" :title="menuColumnaActual.columna.porPadrino ? 'Se conservará solo el valor de quien apadrina primero' : 'Cuando un beneficiario tiene más de un padrino o madrina, cada uno tendrá su propio valor'" @click="cambiarPorPadrino(menuColumnaActual.columna)"><Users :size="14" /> {{ menuColumnaActual.columna.porPadrino ? 'Un solo valor por beneficiario' : 'Separar por quien apadrina' }}</button>
                         <hr />
                     </template>
                     <button type="button" role="menuitem" class="danger" :disabled="cerrada || working || loading" @click="pedirQuitarColumna(menuColumnaActual.columna)"><Trash2 :size="14" /> Eliminar columna</button>
@@ -495,7 +495,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                         <p class="muted">Para cambiar un dato, edita la ficha de la persona.</p>
                     </template>
                 </template>
-                <label v-if="!columnaOpciones && TIPOS_POR_PADRINO.has(columna.tipo)" class="check-field"><input v-model="columna.porPadrino" type="checkbox" /> Un valor por cada padrino (con doble apadrinamiento, cada padrino tiene el suyo)</label>
+                <label v-if="!columnaOpciones && TIPOS_POR_PADRINO.has(columna.tipo)" class="check-field"><input v-model="columna.porPadrino" type="checkbox" /> Separar por quien apadrina (cada padrino o madrina tiene su propio valor)</label>
                 <template v-if="columnaOpciones || columna.tipo === 'select'">
                     <p class="muted">Cada fila puede tener una opción o quedar vacía. Puedes renombrar opciones sin perder las asignaciones.</p>
                     <button v-if="!columnaOpciones && opciones.every(o => !o.nombre.trim())" type="button" class="btn btn-outline" @click="opciones = ['Recibido', 'Revisado', 'Entregado'].map(nuevaOpcion); columna.nombre ||= 'Estado del regalo'">Usar estados del regalo</button>
