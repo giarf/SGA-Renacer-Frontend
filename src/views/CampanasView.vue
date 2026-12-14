@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, X } from 'lucide-vue-next';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, Users, X } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
 import AsistenciaDialog from '../components/AsistenciaDialog.vue';
 import AgregarPersonaRapida from '../components/AgregarPersonaRapida.vue';
@@ -50,7 +50,7 @@ const mensajeForm = ref('');
 const modalError = ref('');
 const selected = ref<ParticipanteCampana | null>(null);
 const form = ref<CrearCampana>({ nombre: '', fecha: '', descripcion: '', plantilla: 'apadrinamiento' });
-const columna = ref<{ nombre: string; tipo: TipoColumnaCampana; persona: PersonaFicha; campo: CampoFicha }>({ nombre: '', tipo: 'boolean', persona: 'beneficiario', campo: 'edad' });
+const columna = ref<{ nombre: string; tipo: TipoColumnaCampana; persona: PersonaFicha; campo: CampoFicha; porPadrino: boolean }>({ nombre: '', tipo: 'boolean', persona: 'beneficiario', campo: 'edad', porPadrino: false });
 const nombreSugerido = computed(() => {
     const etiqueta = CAMPOS_FICHA.find(c => c.campo === columna.value.campo)?.etiqueta ?? '';
     return columna.value.persona === 'padrino' ? `${etiqueta} del padrino` : etiqueta;
@@ -71,7 +71,14 @@ const rows = computed(() => (detalle.value?.participantes ?? []).filter(p =>
     cumpleFiltros(p, filtros.value, detalle.value?.columnas ?? [])));
 /** Con varios padrinos, cada uno ocupa su propia fila; lo compartido del beneficiario se muestra una vez (rowspan). */
 const filasDe = (p: ParticipanteCampana) => p.padrino ? padrinosDe(p) : [null];
-const porPadrino = (c: ColumnaCampana) => campoDe(c)?.persona === 'padrino' || (c.tipo === 'whatsapp' && c.destinatario === 'colaborador');
+const porPadrino = (c: ColumnaCampana) => !!c.porPadrino || campoDe(c)?.persona === 'padrino' || (c.tipo === 'whatsapp' && c.destinatario === 'colaborador');
+const TIPOS_POR_PADRINO = new Set<TipoColumnaCampana>(['boolean', 'text', 'number', 'select', 'rating']);
+/** Valor de una celda en la fila de un padrino: en columnas por padrino, los adicionales tienen el suyo propio. */
+function datoCelda(p: ParticipanteCampana, a: ParticipanteCampana['padrino'], c: ColumnaCampana): ValorCampana | undefined {
+    const adicional = c.porPadrino && a && a.id !== p.padrino?.id;
+    return adicional ? p.valoresPadrinos?.[String(a.id)]?.[String(c.id)] : p.valores[String(c.id)];
+}
+const padrinoCelda = (p: ParticipanteCampana, a: ParticipanteCampana['padrino'], c: ColumnaCampana) => c.porPadrino && a && a.id !== p.padrino?.id ? a.id : undefined;
 /** El participante visto desde uno de sus padrinos, para leer los datos de ficha de ese padrino. */
 const vistaPadrino = (p: ParticipanteCampana, a: ParticipanteCampana['padrino']): ParticipanteCampana => ({ ...p, padrino: a ?? p.padrino, padrinosAdicionales: [] });
 const fichaFila = (p: ParticipanteCampana, a: ParticipanteCampana['padrino'], c: ColumnaCampana) => campoDe(c)?.persona === 'padrino' ? vistaPadrino(p, a) : p;
@@ -208,7 +215,7 @@ function open(kind: NonNullable<typeof modal.value>, row: ParticipanteCampana | 
         form.value = { nombre: '', fecha: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`, descripcion: '', plantilla: 'apadrinamiento' };
     }
     if (kind === 'columna') {
-        columna.value = { nombre: '', tipo: 'boolean', persona: 'beneficiario', campo: 'edad' };
+        columna.value = { nombre: '', tipo: 'boolean', persona: 'beneficiario', campo: 'edad', porPadrino: false };
         columnaOpciones.value = null;
         opciones.value = [nuevaOpcion()];
     }
@@ -254,11 +261,11 @@ async function addColumn() {
         await mutate(async () => { await apiService.configurarOpcionesCampana(campaignId, editar.id, opciones.value, editar.version); modal.value = null; });
         return;
     }
-    const { nombre, tipo, persona, campo } = columna.value;
+    const { nombre, tipo, persona, campo, porPadrino: unoPorPadrino } = columna.value;
     if (tipo === 'select' && !opcionesValidas.value) return;
     const datos = tipo === 'ficha'
         ? { nombre: nombre.trim() || nombreSugerido.value, tipo, campo: `${persona}.${campo}` }
-        : { nombre, tipo, opciones: tipo === 'select' ? opciones.value : undefined };
+        : { nombre, tipo, opciones: tipo === 'select' ? opciones.value : undefined, porPadrino: TIPOS_POR_PADRINO.has(tipo) && unoPorPadrino };
     await mutate(async () => { await apiService.crearColumnaCampana(campaignId, datos); modal.value = null; });
 }
 async function moverColumna(index: number, delta: -1 | 1) {
@@ -288,6 +295,11 @@ async function configurarMensaje(c: ColumnaCampana, mensaje: string, destinatari
         modal.value = null;
     });
 }
+async function cambiarPorPadrino(c: ColumnaCampana) {
+    const campaignId = id.value; if (!campaignId) return;
+    menuColumna.value = null;
+    await mutate(async () => { await apiService.configurarPorPadrinoCampana(campaignId, c.id, !c.porPadrino, c.version); notice.value = c.porPadrino ? `"${c.nombre}" vuelve a tener un solo valor; se conservó el del padrino principal.` : `"${c.nombre}" ahora tiene un valor por cada padrino.`; });
+}
 async function setEstado(estado: EstadoCampana) {
     const c = detalle.value?.campana; if (!c) return;
     await mutate(async () => { await apiService.cambiarEstadoCampana(c.id, estado, c.version); notice.value = 'Estado actualizado.'; });
@@ -296,15 +308,16 @@ async function remove() {
     const campaignId = id.value; const row = selected.value; if (!campaignId || !row) return;
     await mutate(async () => { await apiService.quitarParticipanteCampana(campaignId, row.id); modal.value = null; notice.value = 'Participante retirado de la campaña.'; });
 }
-async function saveCell(rowId: number, columnId: number, value: GuardarValorCampana): Promise<ValorCampana> {
+async function saveCell(rowId: number, columnId: number, value: GuardarValorCampana, padrinoId?: number): Promise<ValorCampana> {
     const campaignId = id.value;
     if (!campaignId || cerrada.value || busy.value || loading.value) throw new Error('Espera a que termine la actualización antes de editar.');
     ++pending.value;
     try {
-        const result = await apiService.guardarValorCampana(campaignId, rowId, columnId, value);
+        const result = await apiService.guardarValorCampana(campaignId, rowId, columnId, padrinoId ? { ...value, padrinoId } : value);
         if (id.value === campaignId) {
             const row = detalle.value?.participantes.find(p => p.id === rowId);
-            if (row) row.valores[String(columnId)] = result;
+            if (row && padrinoId) ((row.valoresPadrinos ??= {})[String(padrinoId)] ??= {})[String(columnId)] = result;
+            else if (row) row.valores[String(columnId)] = result;
         }
         return result;
     } catch (e) {
@@ -435,9 +448,9 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                                         <span v-else class="muted-sm">—</span>
                                         </template></template>
                                     <CampanaMensajeCelda v-else-if="c.tipo === 'whatsapp'" :mensaje="c.mensaje" :columna-version="c.version" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :telefono="c.destinatario === 'beneficiario' ? p.beneficiario.telefono : a?.telefono" :readonly="cerrada || busy || loading" :variables="{ nombre: (c.destinatario === 'beneficiario' ? p.beneficiario.nombreCompleto : a?.nombreCompleto) ?? '', beneficiario: p.beneficiario.nombreCompleto, campana: detalle.campana.nombre, gustos: String(valor(p, 'gustos') ?? '') }" :destinatarios="c.destinatario === 'colaborador' ? padrinosDe(p).map(a => ({ id: a.id, nombre: a.nombreCompleto, telefono: a.telefono })) : undefined" :solo-destinatario="c.destinatario === 'colaborador' && filasDe(p).length > 1 && a ? a.id : undefined" :save-value="v => saveCell(p.id, c.id, v)" />
-                                    <CampanaOpcionCelda v-else-if="c.tipo === 'select' || c.tipo === 'rating'" :columna="c" :dato="p.valores[String(c.id)]" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}`" :readonly="cerrada || busy || loading" :save-value="v => saveCell(p.id, c.id, v)" />
-                                    <template v-else-if="cerrada"><span>{{ p.valores[String(c.id)]?.valor === true ? 'Sí' : p.valores[String(c.id)]?.valor === false ? 'No' : p.valores[String(c.id)]?.valor ?? '—' }}</span></template>
-                                    <AsistenciaCelda v-else :persona-nombre="p.beneficiario.nombreCompleto" :columna="{ ...c, tipo: c.tipo }" :dato="p.valores[String(c.id)] as ValorAsistencia | undefined" :save-value="async v => await saveCell(p.id, c.id, v) as ValorAsistencia" :title="p.valores[String(c.id)] ? `Última actualización: ${actualizado(p.valores[String(c.id)])}` : undefined" />
+                                    <CampanaOpcionCelda v-else-if="c.tipo === 'select' || c.tipo === 'rating'" :columna="c" :dato="datoCelda(p, a, c)" :label="`${c.nombre} · ${p.beneficiario.nombreCompleto}${padrinoCelda(p, a, c) ? ` · ${a?.nombreCompleto}` : ''}`" :readonly="cerrada || busy || loading" :save-value="v => saveCell(p.id, c.id, v, padrinoCelda(p, a, c))" />
+                                    <template v-else-if="cerrada"><span>{{ datoCelda(p, a, c)?.valor === true ? 'Sí' : datoCelda(p, a, c)?.valor === false ? 'No' : datoCelda(p, a, c)?.valor ?? '—' }}</span></template>
+                                    <AsistenciaCelda v-else :persona-nombre="padrinoCelda(p, a, c) ? `${p.beneficiario.nombreCompleto} · ${a?.nombreCompleto}` : p.beneficiario.nombreCompleto" :columna="{ ...c, tipo: c.tipo }" :dato="datoCelda(p, a, c) as ValorAsistencia | undefined" :save-value="async v => await saveCell(p.id, c.id, v, padrinoCelda(p, a, c)) as ValorAsistencia" :title="datoCelda(p, a, c) ? `Última actualización: ${actualizado(datoCelda(p, a, c))}` : undefined" />
                             </td></template>
                             <td v-if="i === 0" class="actions-col" :rowspan="filasDe(p).length"><button type="button" class="icon-btn row-delete" :disabled="cerrada || working || loading" :aria-label="`Retirar a ${p.beneficiario.nombreCompleto}`" title="Retirar de la campaña" @click="open('quitar', p)"><Trash2 :size="14" /></button></td>
                         </tr></template></tbody>
@@ -458,6 +471,10 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                     <button type="button" role="menuitem" :disabled="cerrada || working || loading || menuColumnaActual.index === 0" @click="moverColumna(menuColumnaActual.index, -1); menuColumna = null"><ChevronLeft :size="14" /> Mover a la izquierda</button>
                     <button type="button" role="menuitem" :disabled="cerrada || working || loading || menuColumnaActual.index === detalle.columnas.length - 1" @click="moverColumna(menuColumnaActual.index, 1); menuColumna = null"><ChevronRight :size="14" /> Mover a la derecha</button>
                     <hr />
+                    <template v-if="TIPOS_POR_PADRINO.has(menuColumnaActual.columna.tipo)">
+                        <button type="button" role="menuitemcheckbox" :aria-checked="!!menuColumnaActual.columna.porPadrino" :disabled="cerrada || working || loading" :title="menuColumnaActual.columna.porPadrino ? 'Al desactivarlo se conserva solo el valor del padrino principal' : 'Con doble apadrinamiento, cada padrino tendrá su propio valor'" @click="cambiarPorPadrino(menuColumnaActual.columna)"><Users :size="14" /> {{ menuColumnaActual.columna.porPadrino ? 'Un solo valor por beneficiario' : 'Un valor por cada padrino' }}</button>
+                        <hr />
+                    </template>
                     <button type="button" role="menuitem" class="danger" :disabled="cerrada || working || loading" @click="pedirQuitarColumna(menuColumnaActual.columna)"><Trash2 :size="14" /> Eliminar columna</button>
                 </div>
             </template>
@@ -478,6 +495,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                         <p class="muted">Para cambiar un dato, edita la ficha de la persona.</p>
                     </template>
                 </template>
+                <label v-if="!columnaOpciones && TIPOS_POR_PADRINO.has(columna.tipo)" class="check-field"><input v-model="columna.porPadrino" type="checkbox" /> Un valor por cada padrino (con doble apadrinamiento, cada padrino tiene el suyo)</label>
                 <template v-if="columnaOpciones || columna.tipo === 'select'">
                     <p class="muted">Cada fila puede tener una opción o quedar vacía. Puedes renombrar opciones sin perder las asignaciones.</p>
                     <button v-if="!columnaOpciones && opciones.every(o => !o.nombre.trim())" type="button" class="btn btn-outline" @click="opciones = ['Recibido', 'Revisado', 'Entregado'].map(nuevaOpcion); columna.nombre ||= 'Estado del regalo'">Usar estados del regalo</button>
@@ -579,6 +597,8 @@ th.beneficiary { z-index: 3; }
 .column-menu button { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .5rem; border-radius: .35rem; font-size: .78rem; text-align: left; }
 .column-menu button:hover:not(:disabled) { background: var(--accent-color-muted); }
 .column-menu .danger:hover:not(:disabled) { color: var(--danger-color, #c0392b); }
+.dialog-form .check-field { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.check-field input { width: 16px; height: 16px; accent-color: var(--accent-color); }
 .column-menu hr { margin: .3rem 0; border: 0; border-top: 1px solid var(--card-border); }
 .menu-field { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .3rem .5rem; font-size: .75rem; color: var(--text-muted); }
 .menu-field select { width: auto; height: 26px; padding-block: 0; font-size: .75rem; }

@@ -421,11 +421,14 @@ export const apiService = {
     quitarParticipanteCampana(id: number, participanteId: number): Promise<void> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/participantes/${participanteId}`, { method: 'DELETE' });
     },
-    crearColumnaCampana(id: number, datos: { nombre: string; tipo: TipoColumnaCampana; campo?: string; opciones?: OpcionCampana[] }): Promise<{ id: number }> {
+    crearColumnaCampana(id: number, datos: { nombre: string; tipo: TipoColumnaCampana; campo?: string; opciones?: OpcionCampana[]; porPadrino?: boolean }): Promise<{ id: number }> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/columnas`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(datos) });
     },
     configurarOpcionesCampana(id: number, columnaId: number, opciones: OpcionCampana[], version: number): Promise<void> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/columnas/${columnaId}/opciones`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ opciones, version }) });
+    },
+    configurarPorPadrinoCampana(id: number, columnaId: number, porPadrino: boolean, version: number): Promise<void> {
+        return requestJson(`${API_BASE_URL}/campanas/${id}/columnas/${columnaId}/por-padrino`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ porPadrino, version }) });
     },
     ordenarColumnasCampana(id: number, columnas: number[]): Promise<void> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/orden-columnas`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ columnas }) });

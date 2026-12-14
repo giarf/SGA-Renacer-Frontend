@@ -29,8 +29,8 @@ export type TipoColumnaCampana = TipoColumnaAsistencia | 'whatsapp' | 'ficha' | 
 export interface OpcionCampana { id: string; nombre: string }
 /** enviadoA: IDs de los padrinos que ya recibieron el mensaje, cuando el ahijado tiene más de uno. */
 export interface MensajeCampana { texto: string; enviado: boolean; enviadoA?: number[] }
-export interface ColumnaCampana { id: number; nombre: string; tipo: TipoColumnaCampana; clave?: string | null; mensaje: string; destinatario: 'beneficiario' | 'colaborador'; version: number; opciones?: OpcionCampana[] }
-export interface GuardarValorCampana { valor: DatoAsistencia | MensajeCampana; version: number; columnaVersion?: number }
+export interface ColumnaCampana { id: number; nombre: string; tipo: TipoColumnaCampana; clave?: string | null; mensaje: string; destinatario: 'beneficiario' | 'colaborador'; version: number; opciones?: OpcionCampana[]; porPadrino?: boolean }
+export interface GuardarValorCampana { valor: DatoAsistencia | MensajeCampana; version: number; columnaVersion?: number; padrinoId?: number }
 export interface ValorCampana extends GuardarValorCampana { actualizadoEn: string }
 export interface ParticipanteCampana {
     id: number;
@@ -40,6 +40,8 @@ export interface ParticipanteCampana {
     padrinosAdicionales?: ContactoCampana[];
     version: number;
     valores: Record<string, ValorCampana>;
+    /** Valores de columnas por padrino de cada padrino adicional, por id del padrino (los del principal están en `valores`). */
+    valoresPadrinos?: Record<string, Record<string, ValorCampana>>;
 }
 export interface DetalleCampana { campana: Campana; columnas: ColumnaCampana[]; participantes: ParticipanteCampana[] }
 export type DatoAsistencia = boolean | string | number | null;
