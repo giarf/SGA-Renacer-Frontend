@@ -4,6 +4,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, Users, X } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
 import AsistenciaDialog from '../components/AsistenciaDialog.vue';
+import GrupoAsistencia from '../components/GrupoAsistencia.vue';
+import type { PersonaGrupo } from '../utils/grupoAsistencia';
 import AgregarPersonaRapida from '../components/AgregarPersonaRapida.vue';
 import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import { buscarCoherente } from '../components/EntidadSelector.vue';
@@ -155,6 +157,9 @@ const iconoColumna = (tipo: TipoColumnaCampana) => ICONOS_COLUMNA[tipo as keyof 
 const delivered = computed(() => detalle.value?.participantes.filter(p => valor(p, 'entregado') === true).length ?? 0);
 const thanks = computed(() => detalle.value?.participantes.filter(p => valor(p, 'agradecimiento') === true).length ?? 0);
 const hasDelivery = computed(() => detalle.value?.columnas.some(c => c.clave === 'entregado'));
+/** Al elegir un beneficiario se muestran sus apoderados y personas relacionadas, igual que en Listas. */
+const grupoPersona = ref<{ id: number; nombreCompleto: string } | null>(null);
+const participantesIds = computed(() => new Set(detalle.value?.participantes.map(p => p.beneficiario.id)));
 let readSequence = 0;
 let searchSequence = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -188,7 +193,7 @@ async function load() {
     } finally { if (!disposed && sequence === readSequence) loading.value = false; }
 }
 watch(() => route.params.campanaId, () => {
-    detalle.value = null; modal.value = null; filtro.value = ''; filtrosAbiertos.value = false; menuColumna.value = null; filtros.value = []; nuevoFiltro.value = { objetivo: '', marcada: 'si', desde: '', hasta: '', valor: '', texto: '' }; error.value = ''; notice.value = '';
+    detalle.value = null; modal.value = null; grupoPersona.value = null; filtro.value = ''; filtrosAbiertos.value = false; menuColumna.value = null; filtros.value = []; nuevoFiltro.value = { objetivo: '', marcada: 'si', desde: '', hasta: '', valor: '', texto: '' }; error.value = ''; notice.value = '';
     search.value = ''; ++searchSequence;
     void load();
 }, { immediate: true });
@@ -204,8 +209,7 @@ watch(search, query => {
             const data = await buscarCoherente(query.trim(), 'PersonaNatural');
             if (disposed || sequence !== searchSequence) return;
             results.value = data.filter(p => p.tipoEntidad === 'PersonaNatural' && (modal.value === 'persona'
-                ? !detalle.value?.participantes.some(row => row.beneficiario.id === p.id)
-                : p.id !== selected.value?.beneficiario.id && !(selected.value && padrinosDe(selected.value).some(a => a.id === p.id)))).slice(0, 20);
+                || p.id !== selected.value?.beneficiario.id && !(selected.value && padrinosDe(selected.value).some(a => a.id === p.id)))).slice(0, 20);
         } catch (e) { if (!disposed && sequence === searchSequence) modalError.value = errorText(e); }
         finally { if (!disposed && sequence === searchSequence) searching.value = false; }
     }, 250);
@@ -251,6 +255,24 @@ async function choose(personaId: number | null) {
         else if (kind === 'padrinoExtra' && row && personaId) await apiService.agregarPadrinoCampana(campaignId, row.id, personaId, row.version);
         else if (row) await apiService.asignarPadrino(campaignId, row.id, personaId, row.version);
         modal.value = null; notice.value = kind === 'persona' ? 'Beneficiario agregado.' : kind === 'padrinoExtra' ? 'Padrino agregado.' : 'Asignación actualizada.';
+    });
+}
+function elegirPersona(p: EntidadResumen) {
+    if (modal.value !== 'persona') { void choose(p.id); return; }
+    error.value = ''; notice.value = ''; modal.value = null;
+    grupoPersona.value = { id: p.id, nombreCompleto: p.nombreCompleto };
+}
+async function agregarGrupo(personas: PersonaGrupo[]) {
+    const campaignId = id.value; if (!campaignId) return;
+    await mutate(async () => {
+        let agregados = 0;
+        for (const p of personas) {
+            if (participantesIds.value.has(p.id)) continue;
+            try { await apiService.agregarParticipanteCampana(campaignId, p.id); agregados++; }
+            catch (e) { throw new Error(`Se agregaron ${agregados}. Falló ${p.nombreCompleto}: ${errorText(e)} Puedes reintentar; no se duplicará a nadie.`); }
+        }
+        grupoPersona.value = null;
+        notice.value = agregados === 1 ? 'Beneficiario agregado.' : `${agregados} beneficiarios agregados.`;
     });
 }
 async function quitarPadrinoAdicional(row: ParticipanteCampana, padrinoId: number) {
@@ -505,7 +527,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
             <p v-if="modalError" role="alert" class="feedback error">{{ modalError }}</p>
             <form v-if="modal === 'mensaje' && mensajeColumna" class="dialog-form" @submit.prevent="configurarMensaje(mensajeColumna, mensajeForm)"><label>Mensaje<textarea v-model="mensajeForm" maxlength="2000" rows="8" /></label><p class="muted">{nombre}: primer nombre del destinatario · {beneficiario} · {campana} · {gustos}</p><button class="btn btn-primary" :disabled="working || loading">Guardar para todos</button></form>
             <form v-if="modal === 'campana'" class="dialog-form" @submit.prevent="create"><label>Nombre<input v-model="form.nombre" required maxlength="120" placeholder="Apadrinamiento Navidad 2026" /></label><label>Fecha de referencia<input v-model="form.fecha" type="date" required /></label><label>Descripción<textarea v-model="form.descripcion" maxlength="2000" rows="3" /></label><label>Plantilla<select v-model="form.plantilla"><option value="apadrinamiento">Apadrinamiento · regalos y agradecimientos</option><option value="personalizada">Personalizada · sin padrinos, agregar mis columnas</option></select></label><button class="btn btn-primary" :disabled="working || loading || !form.nombre.trim()">Crear campaña</button></form>
-            <div v-else-if="modal === 'persona' || modal === 'padrino' || modal === 'padrinoExtra'" class="dialog-form"><p v-if="selected">Beneficiario: <strong>{{ selected.beneficiario.nombreCompleto }}</strong></p><p v-if="modal === 'padrinoExtra' && selected?.padrino" class="muted">Ya tiene a <strong>{{ padrinosDe(selected).map(a => a.nombreCompleto).join(' y ') }}</strong>. El nuevo padrino recibirá sus propios mensajes con su nombre.</p><p v-if="modal === 'padrino' && selected?.padrino" class="muted">Al cambiar al padrino principal, la ficha y el agradecimiento quedan pendientes de enviar al nuevo contacto.<template v-if="selected.padrinosAdicionales?.length"> Si lo quitas, {{ selected.padrinosAdicionales[0]!.nombreCompleto }} pasa a ser el principal.</template></p><label>Buscar persona<input v-model="search" placeholder="Nombre o RUT (mínimo 2 caracteres)" :disabled="working" /></label><p v-if="searching" role="status">Buscando…</p><div v-else class="person-results"><button v-for="p in results" :key="p.id" :disabled="working || loading" @click="choose(p.id)"><strong>{{ p.nombreCompleto }}</strong><span>{{ p.identificador || 'Sin RUT' }}<template v-if="modal === 'padrino' || modal === 'padrinoExtra'"> · {{ padrinoCount(p.id) }} beneficiario(s)</template></span><Plus :size="16" /></button><AgregarPersonaRapida v-if="search.trim().length >= 2 && !results.length" :query="search" @agregar="crearPersonaAbierto = true" /></div><button v-if="modal === 'padrino' && selected?.padrino" class="btn btn-outline" :disabled="working || loading" @click="choose(null)">Quitar padrino y dejar pendiente</button></div>
+            <div v-else-if="modal === 'persona' || modal === 'padrino' || modal === 'padrinoExtra'" class="dialog-form"><p v-if="selected">Beneficiario: <strong>{{ selected.beneficiario.nombreCompleto }}</strong></p><p v-if="modal === 'padrinoExtra' && selected?.padrino" class="muted">Ya tiene a <strong>{{ padrinosDe(selected).map(a => a.nombreCompleto).join(' y ') }}</strong>. El nuevo padrino recibirá sus propios mensajes con su nombre.</p><p v-if="modal === 'padrino' && selected?.padrino" class="muted">Al cambiar al padrino principal, la ficha y el agradecimiento quedan pendientes de enviar al nuevo contacto.<template v-if="selected.padrinosAdicionales?.length"> Si lo quitas, {{ selected.padrinosAdicionales[0]!.nombreCompleto }} pasa a ser el principal.</template></p><label>Buscar persona<input v-model="search" placeholder="Nombre o RUT (mínimo 2 caracteres)" :disabled="working" /></label><p v-if="searching" role="status">Buscando…</p><div v-else class="person-results"><button v-for="p in results" :key="p.id" :disabled="working || loading" @click="elegirPersona(p)"><strong>{{ p.nombreCompleto }}</strong><span>{{ p.identificador || 'Sin RUT' }}<template v-if="modal === 'padrino' || modal === 'padrinoExtra'"> · {{ padrinoCount(p.id) }} beneficiario(s)</template><template v-else-if="participantesIds.has(p.id)"> · Ya en la campaña</template></span><Users v-if="modal === 'persona'" :size="16" /><Plus v-else :size="16" /></button><AgregarPersonaRapida v-if="search.trim().length >= 2 && !results.length" :query="search" @agregar="crearPersonaAbierto = true" /></div><button v-if="modal === 'padrino' && selected?.padrino" class="btn btn-outline" :disabled="working || loading" @click="choose(null)">Quitar padrino y dejar pendiente</button></div>
             <form v-else-if="modal === 'columna'" class="dialog-form" @submit.prevent="addColumn">
                 <template v-if="!columnaOpciones">
                     <button v-if="!usaPadrinos" type="button" class="btn btn-outline" :disabled="working || loading" @click="cambiarUsaPadrinos(true)"><HandHeart :size="14" /> Volver a mostrar Padrino / madrina</button>
@@ -533,6 +555,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
             <div v-else-if="modal === 'quitarColumna'" class="dialog-form"><p>¿Eliminar la columna <strong>{{ columnaAQuitar?.nombre }}</strong>? Se borrarán los datos de esta columna para todos los participantes y no se pueden recuperar.</p><button class="btn btn-primary" :disabled="working || loading" @click="quitarColumna">Eliminar columna</button></div>
             <div v-else-if="modal === 'quitarPadrinos'" class="dialog-form"><p>¿Quitar <strong>Padrino / madrina</strong> de esta campaña? Las demás campañas no cambian. Las asignaciones que existan se conservan y puedes volver a mostrar la columna desde “Agregar columna”.</p><button class="btn btn-primary" :disabled="working || loading" @click="cambiarUsaPadrinos(false)">Quitar de esta campaña</button></div>
         </AsistenciaDialog>
+        <GrupoAsistencia v-if="grupoPersona" :key="`${id}-${grupoPersona.id}`" :persona="grupoPersona" :presentes="participantesIds" :busy="working || loading" :save-error="error" titulo="¿A quiénes agregas?" descripcion="Selecciona a quienes participan en la campaña. Cada persona tendrá su propia fila." etiqueta-presente="Ya en la campaña" @close="grupoPersona = null" @agregar="agregarGrupo" />
         <ModalCrearPersona :is-open="crearPersonaAbierto" :initial-search="search" @close="crearPersonaAbierto = false" @created="personaCreada" />
     </main>
 </template>
