@@ -406,6 +406,9 @@ export const apiService = {
     cambiarEstadoCampana(id: number, estado: EstadoCampana, version: number): Promise<void> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/estado`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ estado, version }) });
     },
+    configurarUsaPadrinosCampana(id: number, usaPadrinos: boolean, version: number): Promise<void> {
+        return requestJson(`${API_BASE_URL}/campanas/${id}/usa-padrinos`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ usaPadrinos, version }) });
+    },
     agregarParticipanteCampana(id: number, beneficiarioId: number): Promise<{ id: number }> {
         return requestJson(`${API_BASE_URL}/campanas/${id}/participantes`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ beneficiarioId }) });
     },

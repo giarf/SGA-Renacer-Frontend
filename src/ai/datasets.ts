@@ -179,7 +179,8 @@ export const DATASETS: DefinicionDataset[] = [
             { nombre: 'fecha', tipo: 'fecha', descripcion: 'Fecha de referencia' },
             { nombre: 'estado', tipo: 'texto', descripcion: "'borrador', 'activa' o 'cerrada'" },
             { nombre: 'totalParticipantes', tipo: 'numero', descripcion: 'Beneficiarios en la campaña' },
-            { nombre: 'sinPadrino', tipo: 'numero', descripcion: 'Beneficiarios sin padrino asignado' }
+            { nombre: 'sinPadrino', tipo: 'numero', descripcion: 'Beneficiarios sin padrino asignado (solo relevante si usaPadrinos)' },
+            { nombre: 'usaPadrinos', tipo: 'booleano', descripcion: 'Si la campaña trabaja con padrinos/madrinas' }
         ],
         cargar: async () => (await obtener('__campanas_raw', () => apiService.getCampanas())).map(c => ({
             id: c.id,
@@ -187,7 +188,8 @@ export const DATASETS: DefinicionDataset[] = [
             fecha: c.fecha,
             estado: c.estado,
             totalParticipantes: c.totalParticipantes,
-            sinPadrino: c.sinPadrino
+            sinPadrino: c.sinPadrino,
+            usaPadrinos: c.usaPadrinos !== false
         }))
     },
     {

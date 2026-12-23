@@ -9,6 +9,8 @@ export interface Campana {
     version: number;
     totalParticipantes: number;
     sinPadrino: number;
+    /** false: la campaña no trabaja con padrinos y se ocultan. Si falta, se muestran. */
+    usaPadrinos?: boolean;
 }
 export interface CrearCampana {
     nombre: string;

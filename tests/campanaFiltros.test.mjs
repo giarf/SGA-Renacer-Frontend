@@ -25,6 +25,20 @@ test('rango de edad inclusivo; sin dato solo pasa si el rango está vacío', () 
     assert.deepEqual(filtrar([{ id: 'a', tipo: 'rango', columnaId: 2, desde: null, hasta: 9 }]), ['Ana']);
     assert.deepEqual(filtrar([{ id: 'a', tipo: 'rango', columnaId: 2, desde: 7, hasta: 12 }]), ['Ana', 'Beto']);
 });
+test('rango sobre columnas de tipo número: inclusivo, sin vacíos y con el valor de cada padrino', () => {
+    const folio = col(6, 'number', null, 'Folio');
+    const con = (nombre, valor, extra = {}) => ({ ...persona(nombre, {}), valores: { 6: { valor, version: 1, actualizadoEn: '' } }, ...extra });
+    const filas = [con('Uno', 1), con('Tres', 3), con('Diez', 10), con('Borrado', null), persona('Vacío', {})];
+    const rango = (desde, hasta, columna = folio, lista = filas) => lista.filter(p =>
+        cumpleFiltros(p, [{ id: 'a', tipo: 'rango', columnaId: 6, desde, hasta }], [columna])).map(p => p.beneficiario.nombreCompleto);
+    assert.deepEqual(rango(1, 3), ['Uno', 'Tres']);
+    assert.deepEqual(rango(0, null), ['Uno', 'Tres', 'Diez']);
+    assert.deepEqual(rango(null, 9), ['Uno', 'Tres']);
+    const doble = [con('Doble', 1, { valoresPadrinos: { 9: { 6: { valor: 20, version: 1, actualizadoEn: '' } } } })];
+    assert.deepEqual(rango(15, 25, { ...folio, porPadrino: true }, doble), ['Doble']);
+    assert.deepEqual(rango(2, 19, { ...folio, porPadrino: true }, doble), []);
+    assert.deepEqual(rango(15, 25, folio, doble), []);
+});
 test('lista por valor exacto, incluida la opción "sin dato"', () => {
     assert.deepEqual(filtrar([{ id: 'a', tipo: 'lista', columnaId: 3, valor: 'Altos de Serrano' }]), ['Beto']);
     assert.deepEqual(filtrar([{ id: 'a', tipo: 'lista', columnaId: 3, valor: '' }]), ['Cami']);

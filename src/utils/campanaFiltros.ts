@@ -48,6 +48,14 @@ export function telefonoGestor(p: ParticipanteCampana, columna: ColumnaCampana):
     const ref = campoDe(columna);
     return ref?.campo === 'gestor' ? fichaDe(p, ref.persona)?.gestorTelefono ?? '' : '';
 }
+/** Números que se comparan en un filtro de rango; una columna separada por padrino tiene uno por cada padrino. */
+function numerosDe(p: ParticipanteCampana, columna: ColumnaCampana): number[] {
+    const clave = String(columna.id);
+    const datos = columna.tipo === 'number'
+        ? [p.valores[clave]?.valor, ...(columna.porPadrino ? Object.values(p.valoresPadrinos ?? {}).map(v => v[clave]?.valor) : [])]
+        : [datoFicha(p, columna)];
+    return datos.filter(v => v != null && v !== '').map(Number).filter(n => !Number.isNaN(n));
+}
 /** Texto plano del dato, usado para mostrar, buscar y armar listas de opciones. */
 export function textoFicha(p: ParticipanteCampana, columna: ColumnaCampana): string {
     // Con varios padrinos, un dato del padrino muestra el de cada uno.
@@ -96,9 +104,8 @@ export function cumpleFiltro(p: ParticipanteCampana, f: FiltroCampana, columnas:
         return textoFicha(p, columna).trim() === f.valor;
     }
     if (f.tipo === 'texto') return !f.texto.trim() || normalizeSearch(textoFicha(p, columna)).includes(normalizeSearch(f.texto));
-    const n = Number(datoFicha(p, columna));
-    if (datoFicha(p, columna) == null || Number.isNaN(n)) return f.desde == null && f.hasta == null;
-    return (f.desde == null || n >= f.desde) && (f.hasta == null || n <= f.hasta);
+    if (f.desde == null && f.hasta == null) return true;
+    return numerosDe(p, columna).some(n => (f.desde == null || n >= f.desde) && (f.hasta == null || n <= f.hasta));
 }
 export const cumpleFiltros = (p: ParticipanteCampana, filtros: FiltroCampana[], columnas: ColumnaCampana[]) =>
     filtros.every(f => cumpleFiltro(p, f, columnas));
