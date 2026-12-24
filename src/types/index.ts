@@ -541,6 +541,9 @@ export interface Familia {
     justificacionVulnerabilidad?: string;
 }
 
+/** Una familia de la persona consultada, con todos sus integrantes. */
+export interface FamiliaDePersona { id: number; nombreFamilia: string; integrantes: { personaId: number; nombreCompleto: string; rolFamiliar?: string | null }[] }
+
 export interface CrearFamiliaPayload {
     id?: number;
     nombreFamilia: string;

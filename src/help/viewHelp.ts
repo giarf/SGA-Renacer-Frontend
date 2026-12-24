@@ -129,7 +129,7 @@ export const viewHelp: Record<string, ViewHelp> = {
         tips: [
             'Una fila por beneficiario; un mismo padrino puede apoyar a varios y un beneficiario puede tener más de un padrino (botón “Agregar otro padrino”); cada padrino aparece en su propia fila con sus datos. Los mensajes al padrino se envían a cada uno con su nombre.',
             'Los cambios se guardan por casilla. Usa “Actualizar” para ver lo que hizo el resto del equipo.',
-            'Al agregar un beneficiario verás a sus apoderados y a los niños relacionados, para sumarlos juntos.',
+            'Al agregar un beneficiario verás a la izquierda a sus apoderados y niños relacionados, y a la derecha a su familia, para sumarlos juntos.',
             'Si la campaña no usa padrinos (por ejemplo, una cena), quita esa columna con el basurero de su encabezado. Puedes volver a mostrarla en “Agregar columna”.',
             'En “Filtrar”, cualquier columna de tipo Número permite buscar un rango, por ejemplo folios del 1 al 50.',
             'Una campaña cerrada no se puede editar; cámbiala a “Activa” para continuar.'

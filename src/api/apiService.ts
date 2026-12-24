@@ -34,6 +34,7 @@ import type { AjusteIngresoPayload,
     Familia,
     ActualizarIngresoPayload,
     CrearFamiliaPayload,
+    FamiliaDePersona,
     BeneficiarioFamilia,
     Etiqueta,
     EgresoFiltros,
@@ -764,6 +765,10 @@ export const apiService = {
     async getFamilias(): Promise<Familia[]> {
         const data = await requestJson<any[]>(`${API_BASE_URL}/familias`);
         return data.map(mapFamilia);
+    },
+
+    getFamiliasDePersona(id: number): Promise<FamiliaDePersona[]> {
+        return requestJson(`${API_BASE_URL}/personas/${id}/familias`);
     },
 
     async crearFamilia(payload: CrearFamiliaPayload): Promise<{ id: number; mensaje?: string }> {
