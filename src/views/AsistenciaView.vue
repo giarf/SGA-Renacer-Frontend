@@ -4,8 +4,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowUpRight, CalendarCheck, CalendarDays, Check, ClipboardList, Columns3, Link, LoaderCircle, Plus, Search, Trash2, UserPlus, Users } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
+import { esAdmin } from '../auth/accesos';
 import AsistenciaCelda from '../components/AsistenciaCelda.vue';
 import AsistenciaDialog from '../components/AsistenciaDialog.vue';
+import CompartirAcceso from '../components/CompartirAcceso.vue';
 import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import { buscarCoherente } from '../components/EntidadSelector.vue';
 import GrupoAsistencia from '../components/GrupoAsistencia.vue';
@@ -22,6 +24,8 @@ const detalle = ref<DetalleAsistencia | null>(null);
 const loading = ref(true);
 const refreshing = ref(false);
 const connected = ref(false);
+/** La API respondió 403: el evento no está compartido (o dejó de estarlo). Detiene la consulta periódica. */
+const sinAcceso = ref(false);
 const lastSync = ref('');
 const busy = ref(false);
 const pendingWrites = ref(0);
@@ -74,11 +78,13 @@ async function refresh() {
         if (id) detalle.value = data as DetalleAsistencia;
         else eventos.value = data as EventoAsistencia[];
         connected.value = true;
+        sinAcceso.value = false;
         lastSync.value = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     } catch (e) {
         if (disposed || sequence !== readSequence) return;
         connected.value = false;
-        if (e instanceof ApiError && e.status === 404) {
+        if (e instanceof ApiError && e.status === 403) cerrarSinAcceso();
+        else if (e instanceof ApiError && e.status === 404) {
             detalle.value = null;
             error.value = 'Este evento fue eliminado. Vuelve a los eventos para continuar.';
         } else if (loading.value) error.value = errorText(e);
@@ -87,12 +93,25 @@ async function refresh() {
     }
 }
 
+function cerrarSinAcceso() {
+    sinAcceso.value = true;
+    detalle.value = null;
+    eventos.value = [];
+    error.value = '';
+    notice.value = '';
+    search.value = '';
+    modal.value = null;
+    newPersonOpen.value = false;
+    grupoPersona.value = null;
+}
+
 watch(() => route.params.eventoId, () => {
     ++revision;
     ++searchSequence;
     detalle.value = null;
     loading.value = true;
     connected.value = false;
+    sinAcceso.value = false;
     error.value = '';
     notice.value = '';
     search.value = '';
@@ -294,7 +313,7 @@ async function copyLink() {
     catch { error.value = 'No se pudo copiar el enlace. Puedes copiar la dirección del navegador.'; }
 }
 
-function resume() { if (!document.hidden && !working.value && !refreshing.value) void refresh(); }
+function resume() { if (!document.hidden && !sinAcceso.value && !working.value && !refreshing.value) void refresh(); }
 onMounted(() => {
     pollTimer = setInterval(resume, 3000);
     document.addEventListener('visibilitychange', resume);
@@ -322,7 +341,8 @@ onBeforeUnmount(() => {
             <template v-if="detalle">
                 <div class="attendance-count"><strong>{{ detalle.asistentes.length }}</strong><span>presentes</span></div>
                 <div class="sync-status" :class="{ offline: !connected }" :title="lastSync ? `Última actualización ${lastSync}` : 'Conectando con el evento'"><span class="sync-dot" /><strong>{{ pendingWrites ? 'Guardando…' : connected ? (lastSync ? `Actualizado ${lastSync}` : 'Conectando…') : 'Reconectando…' }}</strong></div>
-                <div class="flex gap-1 items-center">
+                <div class="flex flex-wrap gap-1 items-center">
+                    <CompartirAcceso class="btn-secondary !py-2" tipo="evento_asistencia" :recurso-id="detalle.evento.id" :nombre="`«${detalle.evento.nombre}»`" />
                     <button class="btn-secondary !py-2" @click="copyLink"><Link :size="16" /> Copiar enlace</button>
                     <button class="btn-ghost !p-2" aria-label="Eliminar evento" :disabled="working" @click="confirmDelete('event', detalle.evento.id, detalle.evento.nombre)"><Trash2 :size="18" /></button>
                 </div>
@@ -331,8 +351,15 @@ onBeforeUnmount(() => {
 
         <div v-if="error" role="alert" class="message error-message">{{ error }} <button class="underline ml-2" @click="refresh">Reintentar</button></div>
         <div v-if="notice" role="status" class="message success-message"><Check :size="18" /> {{ notice }} <button class="ml-auto" aria-label="Cerrar aviso" @click="notice = ''">×</button></div>
-        <div v-if="!loading && !connected" role="status" class="message error-message">No se pudo actualizar la lista. Reintentando automáticamente…</div>
+        <div v-if="!loading && !connected && !sinAcceso" role="status" class="message error-message">No se pudo actualizar la lista. Reintentando automáticamente…</div>
         <div v-if="loading" class="empty-state"><LoaderCircle class="animate-spin" :size="28" /><p>Cargando asistencia…</p></div>
+
+        <div v-else-if="sinAcceso" role="alert" class="empty-state surface-card">
+            <CalendarCheck :size="44" class="accent" />
+            <h2>No tienes acceso a esta asistencia</h2>
+            <p>No está compartida contigo o tu acceso terminó. Si la necesitas, pide a un administrador que la comparta contigo.</p>
+            <div class="flex flex-wrap justify-center gap-2 mt-2"><button class="btn-secondary" :disabled="refreshing" @click="refresh">Volver a intentar</button><RouterLink v-if="eventoId" to="/asistencia" class="btn-primary">Ver mis eventos</RouterLink></div>
+        </div>
 
         <template v-else-if="!eventoId">
             <div class="section-bar">
@@ -340,12 +367,18 @@ onBeforeUnmount(() => {
                     <label class="search-field"><Search :size="18" /><input v-model="eventFilter" aria-label="Buscar evento" placeholder="Buscar evento…" /></label>
                     <p class="muted text-sm">{{ eventos.length }} {{ eventos.length === 1 ? 'evento' : 'eventos' }}</p>
                 </div>
-                <button class="btn-primary" :disabled="working" @click="openEvent"><Plus :size="19" /> Crear evento</button>
+                <button v-if="esAdmin" class="btn-primary" :disabled="working" @click="openEvent"><Plus :size="19" /> Crear evento</button>
             </div>
             <div v-if="!eventos.length && connected" class="empty-state surface-card">
                 <CalendarCheck :size="44" class="accent" />
-                <h2>El próximo encuentro empieza aquí</h2>
-                <button class="btn-primary mt-2" @click="openEvent"><Plus :size="18" /> Crear primer evento</button>
+                <template v-if="esAdmin">
+                    <h2>El próximo encuentro empieza aquí</h2>
+                    <button class="btn-primary mt-2" @click="openEvent"><Plus :size="18" /> Crear primer evento</button>
+                </template>
+                <template v-else>
+                    <h2>No tienes eventos compartidos</h2>
+                    <p>Para ver una lista de asistencia, un administrador debe compartir el evento contigo.</p>
+                </template>
             </div>
             <p v-else-if="!filteredEvents.length" class="empty-state muted">No hay eventos que coincidan con la búsqueda.</p>
             <div class="events-grid">

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import type { Cuenta, CuentaPayload, CuentaMovimientosResponse } from '../types';
 import { apiService } from '../api/apiService';
 import { Plus, Pencil } from 'lucide-vue-next';
+import CompartirAcceso from '../components/CompartirAcceso.vue';
 import TablaHerramientas from '../components/TablaHerramientas.vue';
 import { matchesSearch } from '../utils/search';
 
@@ -187,7 +188,8 @@ onMounted(async () => {
                     <p class="text-3xl font-bold text-[var(--text-primary)]">{{ cuentasCount }}</p>
                 </div>
             </section>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
+                <CompartirAcceso class="btn btn-secondary" tipo="cuentas" nombre="Cuentas" />
                 <button
                     class="btn btn-secondary"
                     :disabled="!selectedCuenta"

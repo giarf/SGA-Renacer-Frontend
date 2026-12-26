@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue';
-import { RouterLink, RouterView, useRoute } from 'vue-router';
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import {
     Boxes,
     Building2,
@@ -28,12 +28,13 @@ import {
     UserCog,
     Wallet
 } from 'lucide-vue-next';
+import { cargarAccesos, puedeVerSeccion } from './auth/accesos';
 import { authService, hasAnyGroup } from './auth/authService';
 import HuelleroEstado from './components/HuelleroEstado.vue';
 import HelpButton from './components/HelpButton.vue';
 import { resolveCurrentResponsible } from './auth/currentResponsible';
 import { ADMIN_GROUPS, DAILY_OPERATION_GROUPS } from './auth/permissions';
-import type { EntidadResumen } from './types';
+import type { EntidadResumen, SeccionCompartida } from './types';
 
 type NavigationChild = {
     key: string;
@@ -52,6 +53,7 @@ type NavigationItem = {
     icon: Component;
     badge?: string;
     requiredGroups?: readonly string[];
+    seccion?: SeccionCompartida;
     children?: NavigationChild[];
 };
 
@@ -67,6 +69,7 @@ type NavigationLeaf = {
 };
 
 const route = useRoute();
+const router = useRouter();
 
 const navigationGroups: { title: string; items: NavigationItem[] }[] = [
     {
@@ -101,16 +104,16 @@ const navigationGroups: { title: string; items: NavigationItem[] }[] = [
         items: [
             { key: 'asistencia', to: '/asistencia', label: 'Asistencia', helper: 'Eventos y registro de asistentes', icon: CalendarCheck, requiredGroups: DAILY_OPERATION_GROUPS },
             { key: 'campanas', to: '/campanas', label: 'Campañas', helper: 'Apadrinamientos y seguimiento de entregas', icon: HandHeart, requiredGroups: DAILY_OPERATION_GROUPS },
-            { key: 'entidades', to: '/entidades', label: 'Entidades', helper: 'Personas e instituciones', icon: Users, requiredGroups: ADMIN_GROUPS },
-            { key: 'familias', to: '/familias', label: 'Familias', helper: 'Grupos familiares y beneficiarios', icon: Home, requiredGroups: ADMIN_GROUPS },
+            { key: 'entidades', to: '/entidades', label: 'Entidades', helper: 'Personas e instituciones', icon: Users, requiredGroups: DAILY_OPERATION_GROUPS, seccion: 'entidades' },
+            { key: 'familias', to: '/familias', label: 'Familias', helper: 'Grupos familiares y beneficiarios', icon: Home, requiredGroups: DAILY_OPERATION_GROUPS, seccion: 'familias' },
             { key: 'solicitudes', to: '/solicitudes', label: 'Solicitudes', helper: 'Requerimientos de programas', icon: ClipboardList, requiredGroups: DAILY_OPERATION_GROUPS }
         ]
     },
     {
         title: 'Recursos',
         items: [
-            { key: 'catalogo', to: '/catalogo', label: 'Catálogo', helper: 'Ítems, stock y valorización', icon: Boxes, requiredGroups: ADMIN_GROUPS },
-            { key: 'cuentas', to: '/cuentas', label: 'Cuentas', helper: 'Fondos internos y movimientos', icon: Wallet, badge: 'Nuevo', requiredGroups: ADMIN_GROUPS }
+            { key: 'catalogo', to: '/catalogo', label: 'Catálogo', helper: 'Ítems, stock y valorización', icon: Boxes, requiredGroups: DAILY_OPERATION_GROUPS, seccion: 'catalogo' },
+            { key: 'cuentas', to: '/cuentas', label: 'Cuentas', helper: 'Fondos internos y movimientos', icon: Wallet, badge: 'Nuevo', requiredGroups: DAILY_OPERATION_GROUPS, seccion: 'cuentas' }
         ]
     },
     {
@@ -134,7 +137,7 @@ const filteredNavigationGroups = computed(() =>
                         const children = item.children.filter(child => hasAnyGroup(child.requiredGroups));
                         return children.length ? { ...item, children } : null;
                     }
-                    return hasAnyGroup(item.requiredGroups ?? []) ? item : null;
+                    return hasAnyGroup(item.requiredGroups ?? []) && (!item.seccion || puedeVerSeccion(item.seccion)) ? item : null;
                 })
                 .filter((item): item is NavigationItem => Boolean(item))
         }))
@@ -269,6 +272,13 @@ const loadCurrentUserPerson = async () => {
     }
 };
 
+// Al volver a la pestaña se revisa lo compartido; si la sección abierta ya no lo está, se cierra.
+const refrescarAccesos = async () => {
+    if (document.hidden || route.meta.public) return;
+    const consultado = await cargarAccesos();
+    if (consultado && route.meta.seccion && !puedeVerSeccion(route.meta.seccion)) await router.replace('/sin-permisos');
+};
+
 const toggleUserMenu = () => {
     userMenuOpen.value = !userMenuOpen.value;
 };
@@ -302,6 +312,7 @@ onMounted(() => {
     mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     mediaQuery.addEventListener('change', applyTheme);
     document.addEventListener('pointerdown', closeUserMenuOnOutsideClick);
+    document.addEventListener('visibilitychange', refrescarAccesos);
     applyTheme();
     loadCurrentUserPerson();
 });
@@ -309,6 +320,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     mediaQuery?.removeEventListener('change', applyTheme);
     document.removeEventListener('pointerdown', closeUserMenuOnOutsideClick);
+    document.removeEventListener('visibilitychange', refrescarAccesos);
     if (loadingInterval) clearInterval(loadingInterval);
     if (loadingFinishTimeout) clearTimeout(loadingFinishTimeout);
 });

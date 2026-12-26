@@ -1,5 +1,5 @@
-import { authService, getUserGroups } from '../auth/authService';
-import { ADMIN_GROUPS } from '../auth/permissions';
+import { accesos, esAdmin } from '../auth/accesos';
+import { authService } from '../auth/authService';
 import { partesParaModelo, type Adjunto, type ParteAdjunto } from './adjuntos';
 import { construirVista, ejecutarCambio, limpiarCacheCambios, validarCambios, type CambioPropuesto, type Confirmacion } from './aiCambios';
 import type { AiSettings } from './aiSettings';
@@ -166,10 +166,18 @@ const HERRAMIENTAS_LOCALES = [
     }
 ];
 
-const esAdmin = () => getUserGroups().some(g => (ADMIN_GROUPS as readonly string[]).includes(g));
+const rolUsuario = () => {
+    if (esAdmin.value) return 'administrador (puede todo, incluido borrar, anular, administrar cuentas y usuarios, y compartir accesos)';
+    const compartido = [
+        accesos.secciones.length && `secciones ${accesos.secciones.join(', ')}`,
+        accesos.eventos.length && `eventos de asistencia con ID ${accesos.eventos.join(', ')}`,
+        accesos.campanas.length && `campañas con ID ${accesos.campanas.join(', ')}`
+    ].filter(Boolean).join('; ') || 'nada por ahora';
+    return `miembro (operación diaria). Un administrador compartió con esta cuenta: ${compartido}. Dentro de lo compartido puede lo mismo que un administrador, incluido borrar. Fuera de eso no puede borrar, anular, editar ingresos o egresos, crear eventos o campañas, compartir accesos ni administrar cuentas o usuarios. Los datasets solo incluyen lo que puede ver: si faltan eventos, campañas, saldos, familias o datos de las fichas, dilo y sugiere pedir a un administrador que los comparta; no lo presentes como cero ni como el total de la fundación`;
+};
 
 const promptSistema = () => `Eres el asistente de datos y operaciones de la Fundación Familia Renacer dentro del sistema SGA. Respondes en español de Chile, claro y breve, a personas que no son técnicas. Puedes analizar datos y hacer en el SGA todo lo que la cuenta del usuario permite.
-Hoy es ${new Date().toISOString().slice(0, 10)}. Usuario: ${authService.displayName}, rol ${esAdmin() ? 'administrador (puede todo, incluido borrar, anular y administrar cuentas y usuarios)' : 'miembro (operación diaria; no puede borrar, anular, editar ingresos o egresos ni administrar cuentas o usuarios)'}.
+Hoy es ${new Date().toISOString().slice(0, 10)}. Usuario: ${authService.displayName}, rol ${rolUsuario()}.
 
 Datasets disponibles:
 ${DATASETS.map(d => `- ${d.nombre}: ${d.descripcion}\n  Campos: ${d.campos.map(c => `${c.nombre} (${c.tipo})`).join(', ')}`).join('\n')}

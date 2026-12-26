@@ -10,6 +10,7 @@ import InstitucionForm from '../components/InstitucionForm.vue';
 import ModalEditar from '../components/ModalEditar.vue';
 import ModalConfirmacionEliminar from '../components/ModalConfirmacionEliminar.vue';
 import LeerHuellaButton from '../components/LeerHuellaButton.vue';
+import CompartirAcceso from '../components/CompartirAcceso.vue';
 import TablaHerramientas from '../components/TablaHerramientas.vue';
 import { formatRutForDisplay } from '../utils/rutFormatter';
 import { vDialogFocus } from '../utils/dialogFocus';
@@ -639,6 +640,7 @@ onBeforeUnmount(() => {
                 >
                     Volver a la lista
                 </button>
+                <CompartirAcceso class="btn btn-secondary" tipo="entidades" nombre="Entidades" />
                 <button class="btn btn-secondary" type="button" @click="openCreatePanel('institucion')">
                     <Plus class="w-4 h-4" /> Institución
                 </button>

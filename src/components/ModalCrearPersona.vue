@@ -4,8 +4,7 @@ import PersonaForm from './PersonaForm.vue';
 import PersonaRapidaForm from './PersonaRapidaForm.vue';
 import HuellasPanel from './HuellasPanel.vue';
 import { X, UserPlus, FingerprintPattern } from 'lucide-vue-next';
-import { hasAnyGroup } from '../auth/authService';
-import { ADMIN_GROUPS } from '../auth/permissions';
+import { puedeVerSeccion } from '../auth/accesos';
 import type { EntidadResumen } from '../types';
 
 const props = defineProps<{ isOpen: boolean; initialSearch?: string }>();
@@ -17,15 +16,15 @@ const dialog = ref<HTMLDialogElement | null>(null);
 const busy = ref(false);
 const titleId = useId();
 const creada = ref<{ rut: string; id: number; entidad?: EntidadResumen } | null>(null);
-// Los miembros no ven la ficha completa de las entidades: solo registran nombres, apellidos y teléfono.
-const rapida = ref(!hasAnyGroup(ADMIN_GROUPS));
+// Sin la sección Entidades no se ve la ficha completa: el miembro solo registra nombres, apellidos y teléfono.
+const rapida = ref(!puedeVerSeccion('entidades'));
 
 watch(() => props.isOpen, async (open) => {
     await nextTick();
     if (open && props.isOpen) {
         busy.value = false;
         creada.value = null;
-        rapida.value = !hasAnyGroup(ADMIN_GROUPS);
+        rapida.value = !puedeVerSeccion('entidades');
         dialog.value?.showModal();
     } else if (!props.isOpen) {
         dialog.value?.close();

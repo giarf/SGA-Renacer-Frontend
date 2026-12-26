@@ -500,7 +500,8 @@ export interface ActualizarCatalogoPayload {
 export interface Cuenta {
     id: number;
     nombre: string;
-    saldoActual: number;
+    /** null cuando el usuario no tiene la sección Cuentas: el saldo es desconocido, no cero. */
+    saldoActual: number | null;
     descripcion?: string;
 }
 
@@ -805,4 +806,25 @@ export interface EventoTarea {
 
 export interface DetalleTarea extends Tarea {
     historial: EventoTarea[];
+}
+
+export type SeccionCompartida = 'entidades' | 'familias' | 'catalogo' | 'cuentas';
+export type TipoAcceso = 'evento_asistencia' | 'campana' | SeccionCompartida;
+
+export interface MisAccesos {
+    esAdmin: boolean;
+    secciones: SeccionCompartida[];
+    eventos: number[];
+    campanas: number[];
+}
+
+export interface Acceso {
+    id: number;
+    tipo: TipoAcceso;
+    recursoId: number | null;
+    usuarioId: number;
+    usuarioNombre: string;
+    otorgadoPor: string;
+    creadoEn: string;
+    venceEn: string | null;
 }

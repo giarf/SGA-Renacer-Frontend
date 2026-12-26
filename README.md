@@ -10,7 +10,20 @@ Cada evento admite columnas de **Sí/No**, **Texto** y **Número**, con nombres 
 
 “Copiar enlace” permite abrir el mismo evento en otro equipo con acceso. La lista se actualiza cada tres segundos mientras está visible. Las altas repetidas no se duplican y una edición simultánea de la misma casilla muestra un conflicto para revisar el valor actual. Las ediciones de texto en curso se conservan durante las actualizaciones.
 
-Disponible para los grupos de operación diaria (administradores y miembros). Las eliminaciones requieren confirmación en pantalla. Para habilitarlo en producción, desplegar primero el backend con las rutas `/api/asistencia/eventos` y luego este frontend.
+Los administradores ven y crean todos los eventos; un miembro solo ve los que le compartieron (ver [Accesos compartidos](#accesos-compartidos)). Las eliminaciones requieren confirmación en pantalla. Para habilitarlo en producción, desplegar primero el backend con las rutas `/api/asistencia/eventos` y luego este frontend.
+
+## Accesos compartidos
+
+Un administrador puede dar a un miembro acceso a algo puntual con el botón **Compartir**, con vencimiento opcional, y sacarlo cuando quiera desde el mismo diálogo.
+
+- **Asistencia** y **Campañas** se comparten por registro: un miembro solo ve los eventos y campañas compartidos con él.
+- **Entidades**, **Familias**, **Catálogo** y **Cuentas** se comparten como sección completa; sin eso no aparecen en el menú.
+- Dentro de lo compartido, el invitado puede hacer lo mismo que un administrador, incluido borrar. Solo los administradores comparten y crean eventos o campañas.
+- Usuarios y Logs son solo para administradores. La operación diaria, Solicitudes y Tareas siguen disponibles para los miembros. Sin la sección Cuentas, los formularios muestran las cuentas sin saldo.
+
+`src/auth/accesos.ts` consulta `GET /api/accesos/mios` al navegar y al volver a la pestaña. Solo decide qué se muestra: los permisos los aplica el backend. Si la consulta falla no se muestra ninguna sección compartida. Para habilitarlo, desplegar primero el backend con las rutas `/api/accesos`.
+
+Verificar la conversión de fechas de vencimiento con `pnpm test:vencimiento`.
 
 ## Desarrollo
 

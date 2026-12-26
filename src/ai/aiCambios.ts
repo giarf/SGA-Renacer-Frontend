@@ -110,7 +110,8 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
     montoTotal: 'Monto total', cuentaDestinoId: 'Cuenta destino', metodoTransferencia: 'Método', propositoEspecifico: 'Propósito', items: 'Ítems',
     cuentaOrigenId: 'Cuenta origen', numeroFacturaBoleta: 'N° factura / boleta', montoNeto: 'Monto neto', montoIva: 'IVA', detalles: 'Detalle',
     tipoEgreso: 'Tipo de egreso', destinoEntidadId: 'Destino', programa: 'Programa', solicitanteId: 'Solicitante', responsableInternoId: 'Responsable interno',
-    tipoTransaccion: 'Tipo', itemCatalogoId: 'Ítem', cantidad: 'Cantidad', precio: 'Precio', precioUnitarioIngreso: 'Precio unitario', version: 'Versión'
+    tipoTransaccion: 'Tipo', itemCatalogoId: 'Ítem', cantidad: 'Cantidad', precio: 'Precio', precioUnitarioIngreso: 'Precio unitario', version: 'Versión',
+    recursoId: 'Evento o campaña', usuarioId: 'Miembro', venceEn: 'Vence'
 };
 const etiquetaCampo = (campo: string) => ETIQUETAS_CAMPO[campo] ?? campo.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 

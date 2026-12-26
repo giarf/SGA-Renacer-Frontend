@@ -1,9 +1,11 @@
+import { watch } from 'vue';
 import { apiService } from '../api/apiService';
+import { accesos } from '../auth/accesos';
 import type { DatoAsistencia, EntidadResumen, ValorCampana } from '../types';
 import type { Fila, Valor } from './queryEngine';
 
 // Catálogo de datos que el Dashboard AI puede consultar. Los datos se cargan con la
-// sesión del administrador y se procesan en el navegador. Se omiten a propósito RUT,
+// sesión del usuario y se procesan en el navegador. Se omiten a propósito RUT,
 // teléfonos, correos y direcciones para que nunca lleguen al proveedor de IA.
 
 export type TipoCampo = 'texto' | 'numero' | 'fecha' | 'booleano' | 'lista';
@@ -16,6 +18,9 @@ export interface DefinicionDataset {
     campos: CampoDataset[];
     cargar: () => Promise<Fila[]>;
 }
+
+// Sin la sección compartida la API omite montos y saldos: quedan sin dato, no en cero.
+const montoONulo = (valor: number | null | undefined) => valor == null ? null : Number(valor) || 0;
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -301,8 +306,8 @@ export const DATASETS: DefinicionDataset[] = [
             categoria: c.categoria,
             unidad: c.unidadMedidaEstandar,
             stockActual: Number(c.stockActual) || 0,
-            valorTotalStock: Number(c.valorTotalStock) || 0,
-            precioPromedio: Number(c.precioPromedioPonderado) || 0
+            valorTotalStock: montoONulo(c.valorTotalStock),
+            precioPromedio: montoONulo(c.precioPromedioPonderado)
         }))
     },
     {
@@ -311,9 +316,9 @@ export const DATASETS: DefinicionDataset[] = [
         campos: [
             { nombre: 'id', tipo: 'numero', descripcion: 'ID' },
             { nombre: 'cuenta', tipo: 'texto', descripcion: 'Nombre de la cuenta' },
-            { nombre: 'saldoActual', tipo: 'numero', descripcion: 'Saldo actual en CLP' }
+            { nombre: 'saldoActual', tipo: 'numero', descripcion: 'Saldo actual en CLP (null = desconocido: el usuario no tiene compartida la sección Cuentas; no es cero)' }
         ],
-        cargar: async () => (await apiService.getCuentas()).map(c => ({ id: c.id, cuenta: c.nombre, saldoActual: Number(c.saldoActual) || 0 }))
+        cargar: async () => (await apiService.getCuentas()).map(c => ({ id: c.id, cuenta: c.nombre, saldoActual: montoONulo(c.saldoActual) }))
     },
     {
         nombre: 'familias',
@@ -352,3 +357,6 @@ export const cargarDataset = (nombre: string): Promise<Fila[]> => {
 };
 
 export const limpiarCacheDatasets = () => cache.clear();
+
+// Si cambia lo compartido, los datos ya cargados dejan de corresponder.
+watch(() => JSON.stringify(accesos), limpiarCacheDatasets);

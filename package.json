@@ -11,6 +11,7 @@
     "test:responsible": "node --experimental-strip-types --test tests/responsibleMatching.test.mjs",
     "test:barcode": "node --experimental-strip-types --test tests/barcode.test.mjs",
     "test:campanas": "node --experimental-strip-types --test tests/campanaFiltros.test.mjs",
+    "test:vencimiento": "node --experimental-strip-types --test tests/vencimiento.test.mjs",
     "preview": "vite preview",
     "start": "node server.mjs"
   },

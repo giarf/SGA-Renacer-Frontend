@@ -91,7 +91,10 @@ export const viewHelp: Record<string, ViewHelp> = {
             'Marca personas en la tabla para asignarles etiquetas o enviarles un WhatsApp.',
             'Usa “+ Persona” o “+ Institución” para registrar nuevas.'
         ],
-        tips: ['El botón de etiquetas junto al filtro permite crear y editar etiquetas.']
+        tips: [
+            'El botón de etiquetas junto al filtro permite crear y editar etiquetas.',
+            'Un administrador puede dar acceso temporal a un miembro con “Compartir”. Dentro de esta sección, el invitado puede hacer lo mismo que un administrador, incluido borrar.'
+        ]
     },
     familias: {
         title: 'Familias',
@@ -101,13 +104,16 @@ export const viewHelp: Record<string, ViewHelp> = {
             'Completa nombre, jefe/a de hogar, puntaje y justificación, y presiona “Guardar”.',
             'En Miembros, busca a cada persona, indica su rol (opcional) y presiona “Agregar”.'
         ],
-        tips: ['Si una persona no existe, puedes registrarla desde el buscador.']
+        tips: [
+            'Si una persona no existe, puedes registrarla desde el buscador.',
+            'Un administrador puede dar acceso temporal a un miembro con “Compartir”. Dentro de esta sección, el invitado puede hacer lo mismo que un administrador, incluido borrar.'
+        ]
     },
     asistencia: {
         title: 'Asistencia',
         intro: 'Cada encuentro tiene su propia lista. Registra a las personas a medida que llegan.',
         steps: [
-            'Crea un evento (por ejemplo “18 de septiembre”) o abre uno existente.',
+            'Abre un evento. Los administradores pueden crear nuevos, por ejemplo “18 de septiembre”.',
             'En “Registrar llegada”, busca por nombre o RUT y selecciona a la persona (o a su grupo familiar).',
             'También puedes registrar con el huellero: deja el lector activo y cada huella marca la llegada.',
             'Agrega columnas (Sí/No, texto o número) para registrar datos extra, como “Recibió colación”.'
@@ -115,14 +121,16 @@ export const viewHelp: Record<string, ViewHelp> = {
         tips: [
             'Los cambios se guardan automáticamente y la lista se comparte entre todos los equipos (se actualiza cada pocos segundos).',
             'Las columnas Sí/No muestran el total de respuestas; las numéricas, la suma.',
-            'Usa “Copiar enlace” para que otro equipo abra la misma lista.'
+            'Un miembro solo ve los eventos que un administrador le compartió. En ellos puede hacer lo mismo que un administrador, incluido borrar.',
+            'Con “Compartir”, un administrador elige a un miembro y, si quiere, hasta cuándo tendrá acceso; ahí mismo puede cambiar la fecha o sacarlo.',
+            'Usa “Copiar enlace” para que otra persona con acceso abra la misma lista.'
         ]
     },
     campanas: {
         title: 'Campañas',
         intro: 'Relaciona beneficiarios con padrinos o madrinas y sigue cada entrega y agradecimiento.',
         steps: [
-            'Crea una campaña: “Apadrinamiento” trae columnas de regalos y agradecimientos; “Personalizada” parte vacía.',
+            'Abre una campaña. Los administradores pueden crear nuevas: “Apadrinamiento” trae columnas de regalos y agradecimientos; “Personalizada” parte vacía.',
             'Agrega beneficiarios y asígnales un padrino o madrina (puede ser después).',
             'Marca el avance en cada columna y usa las columnas de WhatsApp para enviar mensajes.'
         ],
@@ -132,6 +140,8 @@ export const viewHelp: Record<string, ViewHelp> = {
             'Al agregar un beneficiario verás a la izquierda a sus apoderados y niños relacionados, y a la derecha a su familia, para sumarlos juntos.',
             'Si la campaña no usa padrinos (por ejemplo, una cena), quita esa columna con el basurero de su encabezado. Puedes volver a mostrarla en “Agregar columna”.',
             'En “Filtrar”, cualquier columna de tipo Número permite buscar un rango, por ejemplo folios del 1 al 50.',
+            'Un miembro solo ve las campañas que un administrador le compartió. En ellas puede hacer lo mismo que un administrador, incluido borrar.',
+            'Con “Compartir”, un administrador elige a un miembro y, si quiere, hasta cuándo tendrá acceso; ahí mismo puede cambiar la fecha o sacarlo.',
             'Una campaña cerrada no se puede editar; cámbiala a “Activa” para continuar.'
         ]
     },
@@ -158,7 +168,8 @@ export const viewHelp: Record<string, ViewHelp> = {
             'PPM es el precio promedio ponderado; el valor total es stock × PPM.',
             'Usa el lápiz para editar un ítem.',
             'Puedes asignar o escanear el código de barras de cada ítem al crearlo o editarlo; el buscador también encuentra por código.',
-            'El precio de referencia se recalcula con la mediana de las compras de los últimos 180 días; la fecha indica cuándo se actualizó.'
+            'El precio de referencia se recalcula con la mediana de las compras de los últimos 180 días; la fecha indica cuándo se actualizó.',
+            'Un administrador puede dar acceso temporal a un miembro con “Compartir”. Dentro de esta sección, el invitado puede hacer lo mismo que un administrador, incluido borrar.'
         ]
     },
     cuentas: {
@@ -168,7 +179,10 @@ export const viewHelp: Record<string, ViewHelp> = {
             'Selecciona una cuenta en la tabla para ver su detalle y movimientos recientes.',
             'Crea una cuenta nueva con el formulario lateral, o usa “Editar” para renombrar la seleccionada.'
         ],
-        tips: ['Los saldos se actualizan en tiempo real con cada ingreso y egreso.']
+        tips: [
+            'Los saldos se actualizan en tiempo real con cada ingreso y egreso.',
+            'Un administrador puede dar acceso temporal a un miembro con “Compartir”. Dentro de esta sección, el invitado puede hacer lo mismo que un administrador, incluido borrar.'
+        ]
     },
     usuarios: {
         title: 'Usuarios',
@@ -198,6 +212,7 @@ export const viewHelp: Record<string, ViewHelp> = {
         tips: [
             'Puede crear, modificar o borrar registros con tus mismos permisos, pero siempre te pide confirmación antes.',
             'Adjunta fotos, PDF o planillas (botón del clip, arrastrar o pegar): por ejemplo una boleta para registrar una compra o una planilla de personas para cargarlas.',
+            'Los miembros solo obtienen respuestas sobre la operación diaria y lo que un administrador les compartió.',
             'Los gráficos se calculan en tu navegador. Para operar, la IA consulta la API con tu sesión, así que puede ver los datos de las fichas que necesite.',
             'Los chats se guardan sólo en este navegador; los archivos adjuntos, sólo mientras la página esté abierta.'
         ]

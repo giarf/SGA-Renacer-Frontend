@@ -6,6 +6,7 @@ import type { CatalogoItem } from '../types';
 import { apiService } from '../api/apiService';
 import ModalEditarCatalogo from '../components/ModalEditarCatalogo.vue';
 import ModalRegistroCatalogo from '../components/ModalRegistroCatalogo.vue';
+import CompartirAcceso from '../components/CompartirAcceso.vue';
 import TablaHerramientas from '../components/TablaHerramientas.vue';
 import { Plus, Pencil, Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-vue-next';
 
@@ -154,6 +155,7 @@ onMounted(async () => {
                         </label>
                     </div>
                 </template>
+                <CompartirAcceso class="tool" tipo="catalogo" nombre="Catálogo" />
                 <button type="button" class="tool primary" @click="abrirModalRegistro"><Plus :size="14" /> Nuevo ítem</button>
             </TablaHerramientas>
 

@@ -417,7 +417,7 @@ onBeforeUnmount(clearBoletaPreview);
                         required
                     >
                         <option v-for="cuenta in cuentas" :key="cuenta.id" :value="cuenta.id">
-                            {{ cuenta.nombre }} - Saldo: {{ currency.format(cuenta.saldoActual || 0) }}
+                            {{ cuenta.nombre }}{{ cuenta.saldoActual == null ? '' : ` - Saldo: ${currency.format(cuenta.saldoActual)}` }}
                         </option>
                     </select>
                 </div>

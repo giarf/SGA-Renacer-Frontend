@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, ref, useId, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 const props = defineProps<{ open: boolean; title: string; busy?: boolean; wide?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
+const titleId = useId();
 const dialog = ref<HTMLDialogElement | null>(null);
 watch(() => props.open, async open => {
     await nextTick();
@@ -12,9 +13,9 @@ watch(() => props.open, async open => {
 </script>
 
 <template>
-    <dialog ref="dialog" class="attendance-dialog" :class="{ wide }" aria-labelledby="attendance-dialog-title" @cancel.prevent="!busy && emit('close')">
+    <dialog ref="dialog" class="attendance-dialog" :class="{ wide }" :aria-labelledby="titleId" @cancel.prevent="!busy && emit('close')">
         <header class="flex items-start justify-between gap-4 mb-5">
-            <h2 id="attendance-dialog-title" class="text-xl font-bold">{{ title }}</h2>
+            <h2 :id="titleId" class="text-xl font-bold">{{ title }}</h2>
             <button type="button" class="btn-ghost !p-2" aria-label="Cerrar" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
         </header>
         <slot />

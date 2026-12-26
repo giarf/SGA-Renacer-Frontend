@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, Users, X } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
+import { esAdmin } from '../auth/accesos';
 import AsistenciaDialog from '../components/AsistenciaDialog.vue';
+import CompartirAcceso from '../components/CompartirAcceso.vue';
 import GrupoAsistencia from '../components/GrupoAsistencia.vue';
 import type { PersonaGrupo } from '../utils/grupoAsistencia';
 import AgregarPersonaRapida from '../components/AgregarPersonaRapida.vue';
@@ -26,6 +28,8 @@ const id = computed(() => Number(route.params.campanaId) || null);
 const campanas = ref<Campana[]>([]);
 const detalle = ref<DetalleCampana | null>(null);
 const loading = ref(false);
+/** La API respondió 403: la campaña no está compartida (o dejó de estarlo). */
+const sinAcceso = ref(false);
 const busy = ref(false);
 const pending = ref(0);
 const working = computed(() => busy.value || pending.value > 0);
@@ -180,19 +184,26 @@ async function load() {
     try {
         if (currentId) {
             const data = await apiService.getCampana(currentId);
-            if (!disposed && sequence === readSequence) detalle.value = data;
+            if (!disposed && sequence === readSequence) { detalle.value = data; sinAcceso.value = false; }
         } else {
             const data = await apiService.getCampanas();
-            if (!disposed && sequence === readSequence) campanas.value = data;
+            if (!disposed && sequence === readSequence) { campanas.value = data; sinAcceso.value = false; }
         }
     } catch (e) {
         if (!disposed && sequence === readSequence) {
+            if (e instanceof ApiError && e.status === 403) { cerrarSinAcceso(); return; }
             error.value = errorText(e);
             if (e instanceof ApiError && e.status === 404) detalle.value = null;
         }
     } finally { if (!disposed && sequence === readSequence) loading.value = false; }
 }
+function cerrarSinAcceso() {
+    sinAcceso.value = true;
+    detalle.value = null; campanas.value = []; modal.value = null; grupoPersona.value = null; crearPersonaAbierto.value = false;
+    menuColumna.value = null; filtrosAbiertos.value = false; search.value = ''; error.value = ''; notice.value = '';
+}
 watch(() => route.params.campanaId, () => {
+    sinAcceso.value = false;
     detalle.value = null; modal.value = null; grupoPersona.value = null; filtro.value = ''; filtrosAbiertos.value = false; menuColumna.value = null; filtros.value = []; nuevoFiltro.value = { objetivo: '', marcada: 'si', desde: '', hasta: '', valor: '', texto: '' }; error.value = ''; notice.value = '';
     search.value = ''; ++searchSequence;
     void load();
@@ -359,7 +370,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
         }
         return result;
     } catch (e) {
-        if (e instanceof ApiError && e.status === 409 && id.value === campaignId) await load();
+        if (e instanceof ApiError && (e.status === 409 || e.status === 403) && id.value === campaignId) await load();
         throw e;
     } finally { --pending.value; }
 }
@@ -382,6 +393,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
             </div>
             <div class="detail-actions">
                 <select v-if="detalle" class="state-select" :class="`state-${detalle.campana.estado}`" :value="detalle.campana.estado" :disabled="working || loading" aria-label="Estado de la campaña" @change="setEstado(($event.target as HTMLSelectElement).value as EstadoCampana)"><option value="borrador">Borrador</option><option value="activa">Activa</option><option value="cerrada">Cerrada</option></select>
+                <CompartirAcceso v-if="detalle" class="tool" tipo="campana" :recurso-id="detalle.campana.id" :nombre="`«${detalle.campana.nombre}»`" />
                 <button type="button" class="tool" :disabled="working || loading" aria-label="Actualizar campaña" title="Actualizar" @click="error = ''; load()"><RefreshCw :size="14" :class="{ 'animate-spin': loading }" /></button>
             </div>
         </header>
@@ -389,14 +401,20 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
             <div />
             <div class="actions">
                 <button class="btn btn-outline" :disabled="working || loading" aria-label="Actualizar campañas" @click="error = ''; load()"><RefreshCw :size="16" :class="{ 'animate-spin': loading }" /> Actualizar</button>
-                <button class="btn btn-primary" :disabled="working || loading" @click="open('campana')"><Plus :size="17" /> Nueva campaña</button>
+                <button v-if="esAdmin" class="btn btn-primary" :disabled="working || loading" @click="open('campana')"><Plus :size="17" /> Nueva campaña</button>
             </div>
         </header>
         <p v-if="error" role="alert" class="feedback error">{{ error }}</p>
         <p v-if="notice" role="status" class="feedback">{{ notice }}</p>
-        <p v-if="loading && !detalle && !campanas.length" role="status" class="empty">Cargando campañas…</p>
+        <p v-if="loading && !detalle && !campanas.length && !sinAcceso" role="status" class="empty">Cargando campañas…</p>
 
-        <template v-if="!id">
+        <section v-if="sinAcceso" role="alert" class="surface-card empty">
+            <HandHeart :size="36" />
+            <h2>No tienes acceso a esta campaña</h2>
+            <p>No está compartida contigo o tu acceso terminó. Si la necesitas, pide a un administrador que la comparta contigo.</p>
+            <div class="actions"><button class="btn btn-secondary" :disabled="loading" @click="load">Volver a intentar</button><RouterLink v-if="id" to="/campanas" class="btn btn-primary">Ver mis campañas</RouterLink></div>
+        </section>
+        <template v-else-if="!id">
             <label class="search-box"><Search :size="18" /><input v-model="filtro" aria-label="Buscar campaña" placeholder="Buscar campaña…" /></label>
             <div v-if="list.length" class="campaign-grid">
                 <RouterLink v-for="c in list" :key="c.id" :to="`/campanas/${c.id}`" class="surface-card campaign-card">
@@ -405,7 +423,7 @@ async function saveCell(rowId: number, columnId: number, value: GuardarValorCamp
                     <footer><span><strong>{{ c.totalParticipantes }}</strong> beneficiarios</span><span v-if="c.usaPadrinos !== false"><strong>{{ c.sinPadrino }}</strong> sin padrino</span></footer>
                 </RouterLink>
             </div>
-            <section v-else-if="!loading && !error" class="surface-card empty"><HandHeart :size="36" /><h2>{{ filtro ? 'No hay coincidencias' : 'El próximo vínculo empieza aquí' }}</h2><button v-if="!filtro" class="btn btn-primary" @click="open('campana')">Crear primera campaña</button></section>
+            <section v-else-if="!loading && !error" class="surface-card empty"><HandHeart :size="36" /><h2>{{ filtro ? 'No hay coincidencias' : esAdmin ? 'El próximo vínculo empieza aquí' : 'No tienes campañas compartidas' }}</h2><p v-if="!filtro && !esAdmin">Para ver una campaña, un administrador debe compartirla contigo.</p><button v-if="!filtro && esAdmin" class="btn btn-primary" @click="open('campana')">Crear primera campaña</button></section>
         </template>
 
         <template v-else-if="detalle">

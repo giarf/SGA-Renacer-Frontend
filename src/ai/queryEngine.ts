@@ -118,7 +118,7 @@ const calcularMetrica = (filas: Fila[], metrica: Metrica): number | null => {
     if (metrica.op === 'count_distinct') {
         return new Set(filas.map(f => f[campo]).filter(v => !vacio(v)).map(v => String(v))).size;
     }
-    const numeros = filas.map(f => Number(f[campo])).filter(n => Number.isFinite(n) && !Number.isNaN(n));
+    const numeros = filas.map(f => f[campo]).filter(v => !vacio(v)).map(Number).filter(n => Number.isFinite(n));
     if (!numeros.length) return null;
     if (metrica.op === 'sum') return numeros.reduce((acc, n) => acc + n, 0);
     if (metrica.op === 'avg') return Math.round((numeros.reduce((acc, n) => acc + n, 0) / numeros.length) * 100) / 100;

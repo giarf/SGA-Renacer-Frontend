@@ -78,6 +78,11 @@ async function ciclo(signal: AbortSignal) {
                 detener();
                 return;
             }
+            if (e instanceof ApiError && e.status === 403) {
+                aviso.value = { tipo: 'error', texto: e.message };
+                detener();
+                return;
+            }
             if (codigo === 'calidad_baja') {
                 fallos = 0;
                 aviso.value = { tipo: 'info', texto: `${hora()} · Huella poco clara, vuelve a poner el dedo.` };

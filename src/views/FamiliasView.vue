@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import type { BeneficiarioFamilia, EntidadResumen, Familia } from '../types';
 import { apiService } from '../api/apiService';
 import { formatRutForDisplay } from '../utils/rutFormatter';
+import CompartirAcceso from '../components/CompartirAcceso.vue';
 import EntidadSelector from '../components/EntidadSelector.vue';
 import { Plus, Save, Trash2, Users } from 'lucide-vue-next';
 
@@ -171,6 +172,7 @@ onMounted(async () => {
 <template>
     <div class="form-page space-y-4">
         <div class="page-toolbar justify-end">
+            <CompartirAcceso class="btn btn-secondary" tipo="familias" nombre="Familias" />
             <button class="btn btn-primary" type="button" @click="nuevaFamilia">
                 <Plus class="h-4 w-4" /> Nueva familia
             </button>

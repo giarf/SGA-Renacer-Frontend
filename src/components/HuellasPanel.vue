@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { FingerprintPattern, LoaderCircle, Trash2 } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
+import { puedeVerSeccion } from '../auth/accesos';
 import type { HuellaRegistrada } from '../types';
 
 const props = defineProps<{ personaId: number }>();
@@ -94,7 +95,7 @@ async function quitar(huella: HuellaRegistrada) {
         <ul v-if="huellas.length" class="fingerprints-list">
             <li v-for="h in huellas" :key="h.id">
                 <span><strong>{{ nombreDedo(h.dedo) }}</strong><small>Registrada el {{ fecha(h.registrada) }}<template v-if="h.calidad != null"> · {{ h.calidad }} puntos de detalle</template></small></span>
-                <button type="button" class="btn-ghost !p-2" :aria-label="`Eliminar huella ${nombreDedo(h.dedo)}`" :disabled="ocupado" @click="quitar(h)"><Trash2 :size="16" /></button>
+                <button v-if="puedeVerSeccion('entidades')" type="button" class="btn-ghost !p-2" :aria-label="`Eliminar huella ${nombreDedo(h.dedo)}`" :disabled="ocupado" @click="quitar(h)"><Trash2 :size="16" /></button>
             </li>
         </ul>
         <p v-else-if="!cargando" class="fingerprints-empty">Sin huellas registradas.</p>

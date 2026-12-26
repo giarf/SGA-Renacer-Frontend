@@ -1,6 +1,9 @@
 import { authService } from '../auth/authService';
 import type { DestinoTarea, DetalleTarea, EstadoTarea, NuevaTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../types';
 import type { AjusteIngresoPayload,
+    Acceso,
+    MisAccesos,
+    TipoAcceso,
     Campana,
     CrearCampana,
     DetalleCampana,
@@ -361,6 +364,23 @@ const pruneEmpty = <T extends Record<string, any>>(obj: T): T => {
 };
 
 export const apiService = {
+    getMisAccesos(): Promise<MisAccesos> {
+        return requestJson(`${API_BASE_URL}/accesos/mios`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    },
+    getUsuariosParaCompartir(): Promise<{ id: number; nombre: string }[]> {
+        return requestJson(`${API_BASE_URL}/accesos/usuarios`, { cache: 'no-store' });
+    },
+    getAccesos(tipo: TipoAcceso, recursoId: number | null): Promise<Acceso[]> {
+        const query = new URLSearchParams({ tipo, ...(recursoId ? { recursoId: String(recursoId) } : {}) });
+        return requestJson(`${API_BASE_URL}/accesos?${query}`, { cache: 'no-store' });
+    },
+    /** Comparte o, si la persona ya tenía acceso, cambia su vencimiento. */
+    guardarAcceso(datos: Pick<Acceso, 'tipo' | 'recursoId' | 'usuarioId' | 'venceEn'>): Promise<Acceso> {
+        return requestJson(`${API_BASE_URL}/accesos`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(datos) });
+    },
+    quitarAcceso(id: number): Promise<void> {
+        return requestJson(`${API_BASE_URL}/accesos/${id}`, { method: 'DELETE' });
+    },
     getTareas(filtros: { estado: string; mias: string; q: string; responsable: string; limite: string; offset: string }, signal?: AbortSignal) {
         return requestJson<Tarea[]>(`${API_BASE_URL}/tareas?${new URLSearchParams(filtros)}`, { signal });
     },

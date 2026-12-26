@@ -10,13 +10,14 @@ import { AI_PRESETS, borrarAiSettings, cargarAiSettings, guardarAiSettings, type
 import { cargarChats, guardarChats, nuevoChat, type AdjuntoTurno, type Chat, type Turno } from '../ai/chatStore';
 import { ACEPTA, MAX_ADJUNTOS, leerAdjunto, tamanoLegible, type Adjunto } from '../ai/adjuntos';
 import { limpiarCacheDatasets } from '../ai/datasets';
+import { esAdmin } from '../auth/accesos';
 
 const SUGERENCIAS = [
     '¿Cuántos niños atendimos en Fiestas Patrias?',
     'Gráfico de asistentes por evento este año',
     'Ayuda social entregada por mes',
     'Distribución de beneficiarios por grupo etario',
-    'Crea el evento "Once Navideña" para el 20 de diciembre',
+    ...(esAdmin.value ? ['Crea el evento "Once Navideña" para el 20 de diciembre'] : []),
     'Campañas: beneficiarios con y sin padrino'
 ];
 

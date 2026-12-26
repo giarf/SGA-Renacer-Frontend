@@ -245,11 +245,11 @@ onMounted(async () => {
                             class="compact-control"
                         >
                             <option v-for="fondo in fondos" :key="fondo.id" :value="fondo.id">
-                                {{ fondo.nombre }} — Saldo: {{ currencyFormatter.format(fondo.saldoActual ?? 0) }}
+                                {{ fondo.nombre }}{{ fondo.saldoActual == null ? '' : ` — Saldo: ${currencyFormatter.format(fondo.saldoActual)}` }}
                             </option>
                         </select>
                         <div v-else class="message-banner message-error">
-                            No existen fondos disponibles. Dirígete a la sección "Cuentas y fondos" para crear uno nuevo.
+                            No existen fondos disponibles. Un administrador puede crear uno en la sección "Cuentas".
                         </div>
                     </template>
                 </div>
