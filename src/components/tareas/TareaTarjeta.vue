@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { Link2 } from 'lucide-vue-next';
-import type { EstadoTarea, TipoVinculoTarea } from '../../types';
-import { iniciales } from '../../utils/tareas';
+import type { EstadoTarea, NuevoResponsable, TipoVinculoTarea } from '../../types';
 import { etiquetaTipo, type TareaRecibida } from './opciones';
 import TareaFechaLimite from './TareaFechaLimite.vue';
 import TareaMenuMover from './TareaMenuMover.vue';
 import TareaPrioridad from './TareaPrioridad.vue';
+import TareaResponsable from './TareaResponsable.vue';
 import TareaTiempo from './TareaTiempo.vue';
 
 defineProps<{ tarea: TareaRecibida; tipos: TipoVinculoTarea[]; ocupada: boolean; primera: boolean; ultima: boolean }>();
-const emit = defineEmits<{ abrir: []; mover: [estado: EstadoTarea]; desplazar: [paso: -1 | 1] }>();
+const emit = defineEmits<{ abrir: []; mover: [estado: EstadoTarea]; desplazar: [paso: -1 | 1]; asignar: [responsable: NuevoResponsable] }>();
 </script>
 
 <template>
@@ -17,7 +17,7 @@ const emit = defineEmits<{ abrir: []; mover: [estado: EstadoTarea]; desplazar: [
         :data-id="tarea.id" :aria-busy="ocupada || undefined">
         <div class="cabecera">
             <span class="mono-data">#{{ tarea.id }}</span>
-            <span class="iniciales" role="img" :aria-label="`Responsable: ${tarea.responsableNombre}`" :title="tarea.responsableNombre">{{ iniciales(tarea.responsableNombre) }}</span>
+            <span class="ml-auto"><TareaResponsable :tarea="tarea" :tipos="tipos" :ocupada="ocupada" @asignar="emit('asignar', $event)" /></span>
             <TareaMenuMover v-if="tarea.puedeMover" :tarea="tarea" :ocupada="ocupada" :primera="primera" :ultima="ultima"
                 @mover="emit('mover', $event)" @desplazar="emit('desplazar', $event)" />
         </div>
@@ -43,15 +43,11 @@ const emit = defineEmits<{ abrir: []; mover: [estado: EstadoTarea]; desplazar: [
 .tarjeta.fija { cursor: default; }
 .tarjeta.corre { border-color: var(--color-success); }
 .tarjeta.cerrada { background: color-mix(in srgb, var(--bg-card) 55%, var(--surface-muted)); box-shadow: none; }
-.tarjeta.cerrada :is(.abrir, .iniciales) { color: var(--text-muted); font-weight: 400; }
+.tarjeta.cerrada .abrir { color: var(--text-muted); font-weight: 400; }
 .cabecera { display: flex; align-items: center; gap: .35rem; min-height: 1.75rem; color: var(--text-muted); font-size: .75rem; }
-.iniciales {
-    display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-left: auto; border-radius: 999px;
-    background: var(--surface-strong); color: var(--text-primary); font-size: .65rem; font-weight: 700;
-}
 .abrir { display: block; width: 100%; font-size: .875rem; font-weight: 500; line-height: 1.35; text-align: left; cursor: inherit; }
 .abrir span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
-/* Toda la tarjeta abre el detalle; el menú queda por encima. */
+/* Toda la tarjeta abre el detalle; el responsable y el menú quedan por encima. */
 .abrir::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .abrir:focus-visible { outline: none; }
 .abrir:focus-visible::after { border-radius: var(--radius-md); outline: 2px solid var(--focus-ring); outline-offset: 1px; }

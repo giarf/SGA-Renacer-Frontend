@@ -1,10 +1,13 @@
 import { CircleCheck, CircleDashed, CircleDot, CircleEllipsis } from 'lucide-vue-next';
-import type { Component } from 'vue';
+import type { Component, InjectionKey, Ref } from 'vue';
 import type { EstadoTarea, PrioridadTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../../types';
 
 /** Tarea con el instante (performance.now) en que llegó, para avanzar su tiempo sin usar la hora del equipo. */
 export type TareaRecibida<T extends Tarea = Tarea> = T & { recibidaEn: number };
 export const recibir = <T extends Tarea>(tarea: T): TareaRecibida<T> => ({ ...tarea, recibidaEn: performance.now() });
+
+/** Personas asignables, compartidas por el tablero, el panel y el formulario. */
+export const DIRECTORIO: InjectionKey<{ responsables: Ref<ResponsableTarea[]>; error: Ref<string>; cargado: Ref<boolean>; cargar: () => Promise<void> }> = Symbol('directorio');
 
 /** Ejecuta en orden las operaciones de tareas: ninguna empieza antes de que termine la anterior. */
 export type EnSerie = <T>(operacion: () => Promise<T>) => Promise<T>;

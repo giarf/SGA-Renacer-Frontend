@@ -1,29 +1,30 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowUpRight, Play, Square, X } from 'lucide-vue-next';
+import { ArrowUpRight, Play, Square, Trash2, X } from 'lucide-vue-next';
 import { ApiError, apiService } from '../../api/apiService';
-import type { DetalleTarea, EdicionTarea, EstadoTarea, EventoTarea, ResponsableTarea, Tarea, TiempoTarea, TipoVinculoTarea } from '../../types';
+import type { DetalleTarea, EdicionTarea, EstadoTarea, EventoTarea, NuevoResponsable, Tarea, TiempoTarea, TipoVinculoTarea } from '../../types';
 import { vDialogFocus } from '../../utils/dialogFocus';
 import { formatearDuracion, formatearReloj } from '../../utils/tareas';
-import { ESTADOS, etiquetaTipo, fechaHora, mensajeError, NOMBRE_ESTADO, PRIORIDADES, recibir, responsablesPara, type EnSerie, type TareaRecibida } from './opciones';
+import { ESTADOS, etiquetaTipo, fechaHora, mensajeError, NOMBRE_ESTADO, PRIORIDADES, recibir, type EnSerie, type TareaRecibida } from './opciones';
 import TareaFechaLimite from './TareaFechaLimite.vue';
 import TareaPrioridad from './TareaPrioridad.vue';
+import TareaResponsable from './TareaResponsable.vue';
 import { useSegundos } from './useSegundos';
 
-const props = defineProps<{ id: number; tipos: TipoVinculoTarea[]; responsables: ResponsableTarea[]; errorResponsables: string; enSerie: EnSerie }>();
-const emit = defineEmits<{ cerrar: []; cambio: [] }>();
+const props = defineProps<{ id: number; tipos: TipoVinculoTarea[]; enSerie: EnSerie }>();
+const emit = defineEmits<{ cerrar: []; cambio: []; eliminada: [] }>();
 const router = useRouter();
 
 const ACCIONES: Record<EventoTarea['accion'], string> = {
-    ...NOMBRE_ESTADO, creada: 'Creación', asignada: 'Reasignación', editada: 'Edición', lista_para_verificar: 'Marcada para verificar'
+    ...NOMBRE_ESTADO, creada: 'Creación', asignada: 'Reasignación', desasignada: 'Sin responsable', editada: 'Edición', lista_para_verificar: 'Marcada para verificar'
 };
 
 const detalle = ref<TareaRecibida<DetalleTarea> | null>(null);
 const error = ref('');
 const aviso = ref('');
 const ocupado = ref(false);
-const reasignacion = ref<number | null | ''>('');
+const eliminando = ref(false);
 const descartando = ref(false);
 const guardada = ref<EdicionTarea>({ descripcion: '', prioridad: 'sin_prioridad', fechaLimite: null });
 const borrador = reactive({ ...guardada.value });
@@ -97,9 +98,21 @@ async function guardar() {
 
 const cambiarEstado = (estado: EstadoTarea) => modificar(tarea => apiService.moverTarea(tarea, estado), `Estado: ${NOMBRE_ESTADO[estado]}.`);
 
-async function asignar() {
-    const responsable = reasignacion.value;
-    if (responsable !== '' && await modificar(tarea => apiService.asignarTarea(tarea, responsable), 'Responsable actualizado.')) reasignacion.value = '';
+const asignar = (responsable: NuevoResponsable) => modificar(tarea => apiService.asignarTarea(tarea, responsable), 'Responsable actualizado.');
+
+async function eliminar() {
+    if (ocupado.value) return;
+    ocupado.value = true;
+    error.value = '';
+    try {
+        await props.enSerie(() => apiService.eliminarTarea(props.id));
+        emit('eliminada');
+    } catch (e) {
+        error.value = mensajeError(e);
+        eliminando.value = false;
+    } finally {
+        ocupado.value = false;
+    }
 }
 
 const alternarTemporizador = () => detalle.value?.miTemporizadorActivo
@@ -115,7 +128,7 @@ function salir(accion: () => void) {
 
 // Un botón que se deshabilita o desaparece pierde el foco, y sin él Escape y Tab dejan de funcionar aquí.
 const panel = ref<HTMLElement | null>(null);
-watch([ocupado, descartando], () => {
+watch([ocupado, descartando, eliminando], () => {
     if (!panel.value?.contains(document.activeElement)) panel.value?.focus({ preventScroll: true });
 }, { flush: 'post' });
 
@@ -186,16 +199,7 @@ const abrirRegistro = () => salir(async () => {
 
                     <section>
                         <h3>Responsable</h3>
-                        <p>{{ detalle.responsableNombre }}</p>
-                        <form v-if="detalle.puedeAsignar" class="mt-2 flex gap-2" @submit.prevent="asignar">
-                            <select v-model="reasignacion" aria-label="Reasignar responsable">
-                                <option value="" disabled>Reasignar a…</option>
-                                <option :value="null">Yo</option>
-                                <option v-for="r in responsablesPara(responsables, tipos, detalle.vinculo?.tipo)" :key="r.id" :value="r.id">{{ r.nombre }}</option>
-                            </select>
-                            <button type="submit" class="btn-secondary" :disabled="ocupado || reasignacion === ''">Asignar</button>
-                        </form>
-                        <p v-if="detalle.puedeAsignar && errorResponsables" class="field-help">No se cargaron otros responsables: {{ errorResponsables }}</p>
+                        <TareaResponsable :tarea="detalle" :tipos="tipos" :ocupada="ocupado" con-nombre @asignar="asignar" />
                     </section>
 
                     <section v-if="detalle.vinculo">
@@ -235,6 +239,17 @@ const abrirRegistro = () => salir(async () => {
                             <li v-for="(evento, i) in detalle.historial" :key="i"><strong>{{ ACCIONES[evento.accion] ?? evento.accion }}</strong> · {{ evento.actorNombre }} · {{ fechaHora(evento.fecha) }}</li>
                         </ol>
                     </section>
+
+                    <section v-if="detalle.puedeEliminar">
+                        <button v-if="!eliminando" type="button" class="btn-ghost btn-sm eliminar" :disabled="ocupado" @click="eliminando = true"><Trash2 :size="15" aria-hidden="true" /> Eliminar tarea</button>
+                        <div v-else class="message-banner message-error" role="alert">
+                            <p>¿Eliminar esta tarea para siempre? También se borran su historial y su tiempo registrado.</p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <button type="button" class="btn-secondary btn-sm" :disabled="ocupado" @click="eliminando = false">Cancelar</button>
+                                <button type="button" class="btn-danger btn btn-sm" :disabled="ocupado" @click="eliminar">Sí, eliminar</button>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </section>
         </div>
@@ -260,5 +275,6 @@ h3 { margin-bottom: .45rem; color: var(--text-muted); font-size: .8rem; font-wei
 .tiempos { display: grid; gap: .7rem; margin-top: .75rem; }
 .tiempos ul { color: var(--text-muted); font-size: .8rem; }
 .linea { display: flex; justify-content: space-between; gap: .75rem; }
+.eliminar { color: var(--color-destructive); }
 .historial { display: grid; gap: .3rem; color: var(--text-muted); font-size: .8rem; }
 </style>

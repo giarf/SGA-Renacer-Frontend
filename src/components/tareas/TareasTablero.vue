@@ -9,7 +9,7 @@ import { useTablero } from './useTablero';
 const props = defineProps<{ filtros: FiltrosTareas; tipos: TipoVinculoTarea[]; revision: number; enSerie: EnSerie }>();
 const emit = defineEmits<{ abrir: [id: number]; crear: []; error: [texto: string] }>();
 
-const { columnas, cargas, cambiando, arrastrada, iniciarArrastre, terminarArrastre, cargar, verMas, mover } =
+const { columnas, cargas, cambiando, arrastrada, iniciarArrastre, terminarArrastre, cargar, verMas, mover, asignar } =
     useTablero(() => props.filtros, props.enSerie, texto => emit('error', texto));
 watch(() => props.revision, () => void cargar());
 
@@ -45,7 +45,7 @@ function desplazar(id: number, estado: EstadoTarea, paso: -1 | 1) {
             :cambiando="cambiando" :carga="cargas[e.id]" :bloqueada="bloqueada(e.id)" :filtrada="filtrada"
             @crear="emit('crear')" @abrir="emit('abrir', $event)" @ver-mas="verMas(e.id)" @reintentar="cargar()"
             @arrastrar="iniciarArrastre" @cancelar="terminarArrastre" @soltar="soltar"
-            @mover="moverConMenu" @desplazar="(id, paso) => desplazar(id, e.id, paso)" />
+            @mover="moverConMenu" @desplazar="(id, paso) => desplazar(id, e.id, paso)" @asignar="asignar" />
     </div>
 </template>
 

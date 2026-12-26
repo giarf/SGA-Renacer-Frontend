@@ -74,7 +74,7 @@ watch([vistaId, pagina, () => props.filtros, () => props.revision, reintentos], 
                         <p class="text-xs text-[var(--text-muted)]">#{{ tarea.id }} · {{ fechaHora(tarea.creadaEn) }}</p>
                         <button type="button" class="abrir" aria-haspopup="dialog" @click="emit('abrir', tarea.id)">{{ tarea.descripcion }}</button>
                         <p class="text-sm text-[var(--text-muted)]">
-                            {{ tarea.responsableNombre }}<template v-if="tarea.vinculo"> · {{ etiquetaTipo(tipos, tarea.vinculo.tipo) }} #{{ tarea.vinculo.id }}</template>
+                            {{ tarea.responsableNombre ?? 'Sin responsable' }}<template v-if="tarea.vinculo"> · {{ etiquetaTipo(tipos, tarea.vinculo.tipo) }} #{{ tarea.vinculo.id }}</template>
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">

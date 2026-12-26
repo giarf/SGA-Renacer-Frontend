@@ -2,7 +2,7 @@
 import { reactive, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { apiService } from '../../api/apiService';
-import type { DestinoTarea, PrioridadTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../../types';
+import type { DestinoTarea, NuevoResponsable, PrioridadTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../../types';
 import { vDialogFocus } from '../../utils/dialogFocus';
 import { mensajeError, PRIORIDADES, responsablesPara } from './opciones';
 
@@ -12,7 +12,7 @@ const emit = defineEmits<{ creada: [tarea: Tarea] }>();
 const abierto = defineModel<boolean>({ required: true });
 
 const vacia = () => ({
-    descripcion: '', responsableId: null as number | null, prioridad: 'sin_prioridad' as PrioridadTarea, fechaLimite: '',
+    descripcion: '', responsable: null as NuevoResponsable, prioridad: 'sin_prioridad' as PrioridadTarea, fechaLimite: '',
     tipo: '', texto: '', destinoId: null as number | null
 });
 const form = reactive(vacia());
@@ -50,7 +50,7 @@ watch([() => form.tipo, () => form.texto], ([tipo, texto], _, onCleanup) => {
 
 watch(() => form.tipo, tipo => {
     form.texto = '';
-    if (!responsablesPara(props.responsables, props.tipos, tipo).some(r => r.id === form.responsableId)) form.responsableId = null;
+    if (typeof form.responsable === 'number' && !responsablesPara(props.responsables, props.tipos, tipo).some(r => r.id === form.responsable)) form.responsable = null;
 });
 
 async function crear() {
@@ -59,7 +59,7 @@ async function crear() {
     error.value = '';
     try {
         const tarea = await apiService.crearTarea({
-            descripcion: form.descripcion.trim(), responsableId: form.responsableId, prioridad: form.prioridad, fechaLimite: form.fechaLimite || null,
+            descripcion: form.descripcion.trim(), responsable: form.responsable, prioridad: form.prioridad, fechaLimite: form.fechaLimite || null,
             vinculo: form.tipo && form.destinoId !== null ? { tipo: form.tipo, id: form.destinoId } : null
         });
         Object.assign(form, vacia());
@@ -88,8 +88,9 @@ async function crear() {
                     <p id="ayuda-nueva-tarea" class="field-help">Describe la acción; corrige los datos personales en la ficha del registro.</p>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <label>Responsable
-                            <select v-model="form.responsableId">
+                            <select v-model="form.responsable">
                                 <option :value="null">Yo</option>
+                                <option value="nadie">Sin responsable</option>
                                 <option v-for="r in responsablesPara(responsables, tipos, form.tipo)" :key="r.id" :value="r.id">{{ r.nombre }}</option>
                             </select>
                         </label>

@@ -1,5 +1,5 @@
 import { authService } from '../auth/authService';
-import type { AnclaTarea, DestinoTarea, DetalleTarea, EdicionTarea, EstadoTarea, FiltrosTareas, NuevaTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../types';
+import type { AnclaTarea, DestinoTarea, DetalleTarea, EdicionTarea, EstadoTarea, FiltrosTareas, NuevaTarea, NuevoResponsable, ResponsableTarea, Tarea, TipoVinculoTarea } from '../types';
 import type { AjusteIngresoPayload,
     Acceso,
     MisAccesos,
@@ -363,6 +363,9 @@ const pruneEmpty = <T extends Record<string, any>>(obj: T): T => {
     return Object.fromEntries(entries) as T;
 };
 
+const campoResponsable = (responsable: NuevoResponsable) =>
+    responsable === 'nadie' ? { sinResponsable: true } : { responsableId: responsable };
+
 export const apiService = {
     getMisAccesos(): Promise<MisAccesos> {
         return requestJson(`${API_BASE_URL}/accesos/mios`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
@@ -401,13 +404,16 @@ export const apiService = {
     getResponsablesTarea() {
         return requestJson<ResponsableTarea[]>(`${API_BASE_URL}/tareas/responsables`);
     },
-    crearTarea(datos: NuevaTarea) {
-        return requestJson<Tarea>(`${API_BASE_URL}/tareas`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(datos) });
+    crearTarea({ responsable, ...datos }: NuevaTarea) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...datos, ...campoResponsable(responsable) }) });
     },
-    asignarTarea(tarea: Tarea, responsableId: number | null) {
+    asignarTarea(tarea: Tarea, responsable: NuevoResponsable) {
         return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}/responsable`, {
-            method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ responsableId, version: tarea.version })
+            method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...campoResponsable(responsable), version: tarea.version })
         });
+    },
+    eliminarTarea(id: number): Promise<void> {
+        return requestJson(`${API_BASE_URL}/tareas/${id}`, { method: 'DELETE' });
     },
     editarTarea(tarea: Tarea, datos: EdicionTarea) {
         return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}`, {

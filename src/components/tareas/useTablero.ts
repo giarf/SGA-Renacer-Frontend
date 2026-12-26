@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue';
 import { ApiError, apiService } from '../../api/apiService';
-import type { AnclaTarea, EstadoTarea, FiltrosTareas } from '../../types';
+import type { AnclaTarea, EstadoTarea, FiltrosTareas, NuevoResponsable } from '../../types';
 import { aplicarMovimiento, buscarTarea, descartarMovimiento, type Columnas, type Movimiento } from '../../utils/tareas';
 import { ESTADOS, mensajeError, recibir, type EnSerie, type TareaRecibida } from './opciones';
 
@@ -12,10 +12,11 @@ export function useTablero(filtros: () => FiltrosTareas, enSerie: EnSerie, avisa
     const confirmadas = shallowRef<Columnas<TareaRecibida>>({ pendiente: [], en_curso: [], lista_para_verificar: [], cerrada: [] });
     const movimientos = shallowRef<Movimiento[]>([]);
     const columnas = computed(() => movimientos.value.reduce((c, m) => aplicarMovimiento(c, m), confirmadas.value));
-    /** Con un cambio de estado en camino aún no se sabe a dónde puede ir después. */
-    const cambiando = computed(() => new Set(
-        movimientos.value.filter(m => buscarTarea(confirmadas.value, m.id)?.estado !== m.estado).map(m => m.id)
-    ));
+    const asignando = ref<number[]>([]);
+    /** Con un cambio de estado o de responsable en camino aún no se sabe qué se podrá hacer después. */
+    const cambiando = computed(() => new Set([
+        ...movimientos.value.filter(m => buscarTarea(confirmadas.value, m.id)?.estado !== m.estado).map(m => m.id), ...asignando.value
+    ]));
     const nuevaCarga = () => ({ cargando: true, cargandoMas: false, hayMas: false, error: '' });
     const cargas = reactive<Record<EstadoTarea, ReturnType<typeof nuevaCarga>>>({
         pendiente: nuevaCarga(), en_curso: nuevaCarga(), lista_para_verificar: nuevaCarga(), cerrada: nuevaCarga()
@@ -115,8 +116,22 @@ export function useTablero(filtros: () => FiltrosTareas, enSerie: EnSerie, avisa
         });
     }
 
+    function asignar(id: number, responsable: NuevoResponsable) {
+        asignando.value.push(id);
+        void enSerie(async () => {
+            try {
+                const tarea = buscarTarea(confirmadas.value, id);
+                if (tarea) await apiService.asignarTarea(tarea, responsable);
+            } catch (error) {
+                avisarError(`No se cambió el responsable de la tarea #${id}. ${mensajeError(error)}`);
+            }
+            // Con otro responsable puede dejar de calzar con los filtros o de ser visible.
+            await traer(control.signal, false);
+        }).finally(() => { asignando.value = asignando.value.filter(otra => otra !== id); });
+    }
+
     watch(filtros, () => void cargar(true), { immediate: true });
     onScopeDispose(() => { control.abort(); terminarArrastre(); });
 
-    return { columnas, cargas, cambiando, arrastrada, iniciarArrastre, terminarArrastre, cargar, verMas, mover };
+    return { columnas, cargas, cambiando, arrastrada, iniciarArrastre, terminarArrastre, cargar, verMas, mover, asignar };
 }

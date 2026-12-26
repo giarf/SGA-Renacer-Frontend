@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue';
 import { Columns3, List, Plus, Search, X } from 'lucide-vue-next';
 import { apiService } from '../api/apiService';
-import { crearSerie, mensajeError, PRIORIDADES } from '../components/tareas/opciones';
+import { crearSerie, DIRECTORIO, mensajeError, PRIORIDADES } from '../components/tareas/opciones';
 import TareaCrear from '../components/tareas/TareaCrear.vue';
 import TareaPanel from '../components/tareas/TareaPanel.vue';
 import TareasLista from '../components/tareas/TareasLista.vue';
@@ -42,6 +42,7 @@ const tipos = ref<TipoVinculoTarea[]>([]);
 const errorTipos = ref('');
 const responsables = ref<ResponsableTarea[]>([]);
 const errorResponsables = ref('');
+const directorioCargado = ref(false);
 
 const aviso = ref<{ texto: string; error: boolean } | null>(null);
 let cierreAviso: ReturnType<typeof setTimeout> | undefined;
@@ -55,11 +56,19 @@ async function cargarResponsables() {
     try {
         responsables.value = await apiService.getResponsablesTarea();
         errorResponsables.value = '';
+        directorioCargado.value = true;
     } catch (error) {
         errorResponsables.value = mensajeError(error);
     }
 }
-watch([creando, abierta], ([crear, id]) => { if (crear || id !== null) void cargarResponsables(); });
+watch(creando, crear => { if (crear) void cargarResponsables(); });
+provide(DIRECTORIO, { responsables, error: errorResponsables, cargado: directorioCargado, cargar: cargarResponsables });
+
+function alEliminar() {
+    avisar(`Tarea #${abierta.value} eliminada.`);
+    abierta.value = null;
+    revision.value++;
+}
 
 function alCrear(tarea: Tarea) {
     revision.value++;
@@ -102,8 +111,8 @@ onBeforeUnmount(() => { clearTimeout(espera); clearTimeout(cierreAviso); });
         <TareasLista v-else :filtros="filtros" :tipos="tipos" :revision="revision" @abrir="abierta = $event" />
 
         <TareaCrear v-model="creando" :tipos="tipos" :error-tipos="errorTipos" :responsables="responsables" :error-responsables="errorResponsables" @creada="alCrear" />
-        <TareaPanel v-if="abierta !== null" :id="abierta" :tipos="tipos" :responsables="responsables" :error-responsables="errorResponsables" :en-serie="enSerie"
-            @cerrar="abierta = null" @cambio="revision++" />
+        <TareaPanel v-if="abierta !== null" :id="abierta" :tipos="tipos" :en-serie="enSerie"
+            @cerrar="abierta = null" @cambio="revision++" @eliminada="alEliminar" />
 
         <Teleport to="body">
             <div v-if="aviso" class="aviso message-banner" :class="aviso.error ? 'message-error' : 'message-success'" :role="aviso.error ? 'alert' : 'status'">

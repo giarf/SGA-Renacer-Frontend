@@ -2,7 +2,7 @@
 import { ref, type Component } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import { useDraggable } from 'vue-draggable-plus';
-import type { EstadoTarea, TipoVinculoTarea } from '../../types';
+import type { EstadoTarea, NuevoResponsable, TipoVinculoTarea } from '../../types';
 import type { TareaRecibida } from './opciones';
 import TareaTarjeta from './TareaTarjeta.vue';
 
@@ -13,6 +13,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     crear: []; abrir: [id: number]; verMas: []; reintentar: []; arrastrar: [id: number]; cancelar: [];
     soltar: [id: number, estado: EstadoTarea, indice: number]; mover: [id: number, estado: EstadoTarea]; desplazar: [id: number, paso: -1 | 1];
+    asignar: [id: number, responsable: NuevoResponsable];
 }>();
 
 const lista = ref<HTMLElement | null>(null);
@@ -94,7 +95,7 @@ function abrir(id: number) {
             <ul ref="lista" :class="{ vacia: !tareas.length && !carga.cargando && !carga.error }" :data-vacio="filtrada ? 'Ninguna coincide con los filtros' : 'Sin tareas'">
                 <TareaTarjeta v-for="(tarea, i) in tareas" :key="tarea.id" :tarea="tarea" :tipos="tipos" :ocupada="cambiando.has(tarea.id)"
                     :primera="i === 0" :ultima="i === tareas.length - 1" @abrir="abrir(tarea.id)"
-                    @mover="emit('mover', tarea.id, $event)" @desplazar="emit('desplazar', tarea.id, $event)" />
+                    @mover="emit('mover', tarea.id, $event)" @desplazar="emit('desplazar', tarea.id, $event)" @asignar="emit('asignar', tarea.id, $event)" />
             </ul>
             <button v-if="carga.hayMas" type="button" class="btn-ghost btn-sm mas" :disabled="carga.cargandoMas" @click="emit('verMas')">
                 {{ carga.cargandoMas ? 'Cargando…' : 'Ver más' }}

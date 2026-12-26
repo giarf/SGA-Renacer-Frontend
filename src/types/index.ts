@@ -781,9 +781,12 @@ export interface ResponsableTarea {
     esAdmin: boolean;
 }
 
+/** ID del directorio, null para quien usa el sistema o 'nadie' para dejarla sin responsable. */
+export type NuevoResponsable = number | null | 'nadie';
+
 export interface NuevaTarea {
     descripcion: string;
-    responsableId: number | null;
+    responsable: NuevoResponsable;
     vinculo: VinculoTarea | null;
     prioridad: PrioridadTarea;
     fechaLimite: string | null;
@@ -811,7 +814,8 @@ export interface FiltrosTareas {
 export interface Tarea {
     id: number;
     descripcion: string;
-    responsableNombre: string;
+    responsableNombre: string | null;
+    esMia: boolean;
     estado: EstadoTarea;
     vinculo: VinculoTarea | null;
     version: number;
@@ -823,6 +827,7 @@ export interface Tarea {
     fechaLimite: string | null;
     puedeEditar: boolean;
     puedeMover: boolean;
+    puedeEliminar: boolean;
     puedeTemporizar: boolean;
     /** Total de todas las personas al momento de responder, incluido lo que está corriendo. */
     tiempoSegundos: number;
@@ -838,7 +843,7 @@ export interface TiempoTarea {
 }
 
 export interface EventoTarea {
-    accion: EstadoTarea | 'creada' | 'asignada' | 'editada';
+    accion: EstadoTarea | 'creada' | 'asignada' | 'desasignada' | 'editada';
     actorNombre: string;
     fecha: string;
 }

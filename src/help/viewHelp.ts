@@ -223,11 +223,14 @@ export const viewHelp: Record<string, ViewHelp> = {
         steps: [
             'Presiona “Nueva tarea” o el botón + de Por hacer. Describe la acción y, si quieres, elige responsable, prioridad, fecha límite y registro vinculado.',
             'Arrastra la tarjeta a otra columna para cambiar su estado, o dentro de la misma para ordenarla. En el celular, mantén presionada la tarjeta antes de moverla.',
-            'Toca una tarjeta para ver el detalle, editarla, reasignarla, abrir su registro o usar el temporizador.'
+            'Toca el círculo de la tarjeta para elegir o cambiar al responsable. Un signo + indica que todavía no tiene.',
+            'Toca una tarjeta para ver el detalle, editarla, abrir su registro o usar el temporizador.'
         ],
         tips: [
             'Al arrastrar, las columnas a las que no puedes mover esa tarea se ven atenuadas.',
             'Sin arrastrar: usa el menú “Mover a…” de la tarjeta, también con el teclado.',
+            'El responsable puede lo mismo que quien creó la tarea: editarla, moverla, cerrarla, reasignarla y medir su tiempo. Puedes encargar tareas a administradores.',
+            'Solo los administradores pueden eliminar tareas, desde el detalle.',
             'El orden de las tarjetas es el mismo para todo el equipo.',
             'Tienes un solo temporizador activo: al iniciar otro se detiene el anterior. Cerrar la tarea los detiene todos.',
             'Una tarea cerrada ya no se puede editar ni mover.',
