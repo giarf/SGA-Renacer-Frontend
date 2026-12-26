@@ -35,7 +35,7 @@ export interface CambioPropuesto {
     campoArchivo?: string;
 }
 
-interface OperacionCatalogo { metodo: string; ruta: string; descripcion: string; permitida: boolean; permiso: string }
+interface OperacionCatalogo { metodo: string; ruta: string; descripcion: string; permitida: boolean | null; permiso: string }
 
 const calza = (patron: string, ruta: string) => {
     const p = patron.split('/').filter(Boolean);
@@ -182,6 +182,7 @@ export const construirVista = async (c: CambioPropuesto): Promise<OperacionVista
 
     const advertencias: string[] = [];
     if (!op) advertencias.push('Esta ruta no aparece en las operaciones de la API; probablemente fallará.');
+    else if (op.permitida === null) advertencias.push('No se pudo comprobar tu permiso; intenta nuevamente en unos segundos.');
     else if (!op.permitida) advertencias.push(`Requiere permiso de ${op.permiso}; tu cuenta no lo tiene.`);
     if (tipo === 'eliminar') advertencias.push(c.metodo === 'DELETE' ? 'Se eliminará y no se puede deshacer desde aquí.' : 'Quedará anulado y se revertirá su efecto en stock o saldos.');
 

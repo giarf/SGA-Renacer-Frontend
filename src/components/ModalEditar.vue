@@ -108,25 +108,26 @@ const hydrateGestor = async (gestorId?: number, nombre?: string, rut?: string) =
         institucionForm.gestorId = undefined;
         return;
     }
-    try {
-        const gestor = await apiService.getPersona(gestorId);
-        selectedGestor.value = gestor;
-    } catch {
-        selectedGestor.value = {
-            id: gestorId,
-            tipoEntidad: 'PersonaNatural',
-            identificador: rut || `PERSONA-${gestorId}`,
-            nombreCompleto: nombre || 'Gestor asignado'
-        } as EntidadResumen;
-    }
+    // El gestor queda asignado desde ya: si se guarda antes de que cargue su nombre, no se pierde.
+    selectedGestor.value = {
+        id: gestorId,
+        tipoEntidad: 'PersonaNatural',
+        identificador: rut || `PERSONA-${gestorId}`,
+        nombreCompleto: nombre || 'Gestor asignado'
+    } as EntidadResumen;
     personaForm.gestorId = gestorId;
     institucionForm.gestorId = gestorId;
+    try {
+        const gestor = await apiService.getPersona(gestorId);
+        if (selectedGestor.value?.id === gestorId) selectedGestor.value = gestor;
+    } catch { /* Se mantiene el nombre provisorio. */ }
 };
 
 const hydratePersona = async (entidad: EntidadResumen) => {
     personaForm.id = entidad.id;
     personaForm.tipoEntidad = 'PersonaNatural';
-    personaForm.rut = formatRutForDisplay(entidad.identificador || '');
+    // Sin RUT, la API recibe el campo vacío y no el identificador provisorio que se muestra en las listas.
+    personaForm.rut = entidad.identificador === `PERSONA-${entidad.id}` ? '' : formatRutForDisplay(entidad.identificador || '');
     personaForm.telefono = entidad.telefono || '';
     personaForm.correo = entidad.correo || entidad.email || '';
     personaForm.direccion = entidad.direccion || '';

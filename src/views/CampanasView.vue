@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Columns3, HandHeart, Hash, IdCard, Info, ListFilter, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, SquareCheck, Trash2, Type, User, UserPlus, Users, X } from 'lucide-vue-next';
 import { ApiError, apiService } from '../api/apiService';
-import { esAdmin } from '../auth/accesos';
+import { accesos, accesosSinComprobar, esAdmin } from '../auth/accesos';
 import AsistenciaDialog from '../components/AsistenciaDialog.vue';
 import CompartirAcceso from '../components/CompartirAcceso.vue';
 import GrupoAsistencia from '../components/GrupoAsistencia.vue';
@@ -202,6 +202,10 @@ function cerrarSinAcceso() {
     detalle.value = null; campanas.value = []; modal.value = null; grupoPersona.value = null; crearPersonaAbierto.value = false;
     menuColumna.value = null; filtrosAbiertos.value = false; search.value = ''; error.value = ''; notice.value = '';
 }
+// Al volver a la pestaña se actualizan los accesos: si esta campaña ya no está compartida, se cierra.
+watch(() => accesos.campanas, compartidas => {
+    if (detalle.value && !esAdmin.value && !accesosSinComprobar.value && !compartidas.includes(detalle.value.campana.id)) cerrarSinAcceso();
+});
 watch(() => route.params.campanaId, () => {
     sinAcceso.value = false;
     detalle.value = null; modal.value = null; grupoPersona.value = null; filtro.value = ''; filtrosAbiertos.value = false; menuColumna.value = null; filtros.value = []; nuevoFiltro.value = { objetivo: '', marcada: 'si', desde: '', hasta: '', valor: '', texto: '' }; error.value = ''; notice.value = '';

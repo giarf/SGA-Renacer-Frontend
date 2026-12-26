@@ -296,6 +296,7 @@ const openCurrentWhatsapp = () => {
 };
 
 const openCreatePanel = (mode: 'persona' | 'institucion') => {
+    cancelarApertura();
     createMode.value = mode;
     activeSection.value = mode === 'persona' ? 'personas' : 'instituciones';
 };
@@ -310,10 +311,30 @@ const huellaIdentificada = (persona: PersonaIdentificada) => {
     showToast('success', `Huella reconocida: ${persona.nombreCompleto}.`);
 };
 
-const startEdit = (entidad: EntidadResumen) => {
-    selectedEntidad.value = entidad;
+const abriendoId = ref<number | null>(null);
+let edicion = 0;
+// Guardar reemplaza la ficha completa y el listado de personas puede venir reducido: se edita sobre la ficha pedida a la API.
+const startEdit = async (entidad: EntidadResumen) => {
+    const actual = ++edicion;
+    let ficha = entidad;
+    if (entidad.tipoEntidad === 'PersonaNatural') {
+        abriendoId.value = entidad.id;
+        try {
+            ficha = await apiService.getPersona(entidad.id);
+        } catch (e: any) {
+            if (actual === edicion) showToast('error', `No se pudo abrir la ficha: ${e.message || 'inténtalo de nuevo.'}`);
+            return;
+        } finally {
+            if (actual === edicion) abriendoId.value = null;
+        }
+        if (actual !== edicion) return;
+    }
+    abriendoId.value = null;
+    selectedEntidad.value = ficha;
     isEditModalOpen.value = true;
 };
+/** Descarta una ficha que todavía se está pidiendo. */
+const cancelarApertura = () => { edicion++; abriendoId.value = null; };
 
 const syncPersonaEtiquetas = async (personaId: number, etiquetaIds: number[]) => {
     const currentIds = selectedEntidad.value?.id === personaId
@@ -396,6 +417,7 @@ const handleSaveEdit = async (payload: ActualizarEntidadPayload, foto?: File, et
 };
 
 const confirmDelete = (entidad: EntidadResumen) => {
+    cancelarApertura();
     deleteTarget.value = {
         id: entidad.id,
         tipo: entidad.tipoEntidad,
@@ -590,6 +612,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+    cancelarApertura();
     if (highlightTimeout) {
         clearTimeout(highlightTimeout);
     }
@@ -864,9 +887,10 @@ onBeforeUnmount(() => {
                                     <div class="flex items-center justify-end gap-2">
                                         <button
                                             type="button" class="inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+                                            :disabled="abriendoId === persona.id"
                                             @click="startEdit(persona)"
                                         >
-                                            <Pencil class="w-3.5 h-3.5" /> Editar
+                                            <Pencil class="w-3.5 h-3.5" /> {{ abriendoId === persona.id ? 'Abriendo…' : 'Editar' }}
                                         </button>
                                         <button
                                             type="button" class="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--color-destructive)_35%,var(--card-border))] px-3 py-1.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)]"

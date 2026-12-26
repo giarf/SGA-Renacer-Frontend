@@ -253,7 +253,7 @@ onMounted(async () => {
                                 ${{ item.precioPromedioPonderado.toLocaleString('es-CL') }}
                             </td>
                             <td class="num font-semibold text-[var(--text-primary)]">
-                                ${{ item.valorTotalStock.toLocaleString('es-CL') }}
+                                {{ item.valorTotalStock == null ? '—' : `$${item.valorTotalStock.toLocaleString('es-CL')}` }}
                             </td>
                             <td class="text-center no-print">
                                 <button 

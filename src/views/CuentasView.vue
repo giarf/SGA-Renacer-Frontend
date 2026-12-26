@@ -42,8 +42,11 @@ const parseApiDate = (value: string): Date | null => {
     return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
+/** La API omite los saldos si no pudo comprobar el acceso: son desconocidos, no cero. */
+const saldosDesconocidos = computed(() => cuentas.value.some(cuenta => cuenta.saldoActual == null));
+const formatSaldo = (saldo: number | null) => saldo == null ? '—' : currency.format(saldo);
 const totalSaldo = computed(() =>
-    cuentas.value.reduce((sum, cuenta) => sum + (cuenta.saldoActual ?? 0), 0)
+    saldosDesconocidos.value ? null : cuentas.value.reduce((sum, cuenta) => sum + (cuenta.saldoActual ?? 0), 0)
 );
 
 const cuentasCount = computed(() => cuentas.value.length);
@@ -181,7 +184,8 @@ onMounted(async () => {
             <section class="flex flex-wrap gap-x-10 gap-y-3 px-1">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Saldo total</p>
-                    <p class="text-3xl font-bold text-[var(--text-primary)]">{{ currency.format(totalSaldo) }}</p>
+                    <p class="text-3xl font-bold text-[var(--text-primary)]">{{ formatSaldo(totalSaldo) }}</p>
+                    <button v-if="saldosDesconocidos" type="button" class="text-sm underline text-[var(--accent-color)]" :disabled="loading" @click="loadCuentas">{{ loading ? 'Cargando…' : 'No se pudieron cargar los saldos. Recargar' }}</button>
                 </div>
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Cuentas activas</p>
@@ -238,7 +242,7 @@ onMounted(async () => {
                                     <div class="text-sm font-semibold text-[var(--text-primary)]">{{ cuenta.nombre }}</div>
                                 </td>
                                 <td class="num whitespace-nowrap text-sm font-bold text-[var(--text-primary)]">
-                                    {{ currency.format(cuenta.saldoActual || 0) }}
+                                    {{ formatSaldo(cuenta.saldoActual) }}
                                 </td>
                             </tr>
                             <tr v-if="!loading && cuentasVisibles.length === 0" role="status">
@@ -261,7 +265,7 @@ onMounted(async () => {
                         </div>
                         <div>
                             <p class="text-sm text-[var(--text-muted)]">Saldo disponible</p>
-                            <p class="text-2xl font-bold text-[var(--text-primary)]">{{ currency.format(selectedCuenta.saldoActual || 0) }}</p>
+                            <p class="text-2xl font-bold text-[var(--text-primary)]">{{ formatSaldo(selectedCuenta.saldoActual) }}</p>
                         </div>
                     </div>
                     <div v-else class="text-sm text-[var(--text-muted)]">

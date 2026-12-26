@@ -23,9 +23,18 @@ const fetchEntidades = async () => {
     }
 };
 
-const handleEdit = (entidad: EntidadResumen) => {
-    selectedEntidad.value = entidad;
-    isModalOpen.value = true;
+let edicion = 0;
+// El listado trae solo la identificación: se edita sobre la ficha completa, porque guardar la reemplaza.
+const handleEdit = async (entidad: EntidadResumen) => {
+    const actual = ++edicion;
+    try {
+        const ficha = await (entidad.tipoEntidad === 'Institucion' ? apiService.getInstitucion(entidad.id) : apiService.getPersona(entidad.id));
+        if (actual !== edicion) return;
+        selectedEntidad.value = ficha;
+        isModalOpen.value = true;
+    } catch (e: any) {
+        if (actual === edicion) alert('No se pudo abrir la ficha: ' + (e.message || 'inténtalo de nuevo.'));
+    }
 };
 
 const handleSave = async (updatedData: any) => {

@@ -173,7 +173,7 @@ onMounted(() => {
                             <input 
                                 id="catalogo-valor-total"
                                 type="text" 
-                                :value="'$' + item.valorTotalStock.toLocaleString('es-CL')" 
+                                :value="item.valorTotalStock == null ? '—' : '$' + item.valorTotalStock.toLocaleString('es-CL')"
                                 disabled 
                                 class="block w-full tabular text-right"
                             />
