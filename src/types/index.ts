@@ -756,6 +756,7 @@ export interface AsistenciaPorHuella {
     tiempos?: TiemposHuella;
 }
 export type EstadoTarea = 'pendiente' | 'en_curso' | 'lista_para_verificar' | 'cerrada';
+export type PrioridadTarea = 'sin_prioridad' | 'baja' | 'media' | 'alta' | 'urgente';
 
 export interface VinculoTarea {
     tipo: string;
@@ -784,6 +785,27 @@ export interface NuevaTarea {
     descripcion: string;
     responsableId: number | null;
     vinculo: VinculoTarea | null;
+    prioridad: PrioridadTarea;
+    fechaLimite: string | null;
+}
+
+export interface EdicionTarea {
+    descripcion: string;
+    prioridad: PrioridadTarea;
+    fechaLimite: string | null;
+}
+
+/** Tarjeta vecina que fija la posición; sin ninguna, la tarea queda arriba de la columna. */
+export interface AnclaTarea {
+    antesDe: number | null;
+    despuesDe: number | null;
+}
+
+export interface FiltrosTareas {
+    q: string;
+    responsable: string;
+    prioridad: string;
+    mias: boolean;
 }
 
 export interface Tarea {
@@ -796,16 +818,34 @@ export interface Tarea {
     creadaEn: string;
     puedeAsignar: boolean;
     estadosDisponibles: EstadoTarea[];
+    prioridad: PrioridadTarea;
+    /** Día local YYYY-MM-DD, sin hora. */
+    fechaLimite: string | null;
+    puedeEditar: boolean;
+    puedeMover: boolean;
+    puedeTemporizar: boolean;
+    /** Total de todas las personas al momento de responder, incluido lo que está corriendo. */
+    tiempoSegundos: number;
+    temporizadoresActivos: number;
+    miTemporizadorActivo: boolean;
+}
+
+export interface TiempoTarea {
+    usuarioNombre: string;
+    inicio: string;
+    fin: string | null;
+    segundos: number;
 }
 
 export interface EventoTarea {
-    accion: EstadoTarea | 'creada' | 'asignada';
+    accion: EstadoTarea | 'creada' | 'asignada' | 'editada';
     actorNombre: string;
     fecha: string;
 }
 
 export interface DetalleTarea extends Tarea {
     historial: EventoTarea[];
+    tiempos: TiempoTarea[];
 }
 
 export type SeccionCompartida = 'entidades' | 'familias' | 'catalogo' | 'cuentas';

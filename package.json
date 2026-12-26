@@ -12,6 +12,7 @@
     "test:barcode": "node --experimental-strip-types --test tests/barcode.test.mjs",
     "test:campanas": "node --experimental-strip-types --test tests/campanaFiltros.test.mjs",
     "test:vencimiento": "node --experimental-strip-types --test tests/vencimiento.test.mjs",
+    "test:tareas": "node --experimental-strip-types --test tests/tareas.test.mjs",
     "test:consultas": "node --experimental-strip-types --test tests/queryEngine.test.mjs",
     "preview": "vite preview",
     "start": "node server.mjs"
@@ -27,6 +28,7 @@
     "markdown-it": "^14.3.3",
     "oidc-client-ts": "^3.5.0",
     "vue": "^3.5.24",
+    "vue-draggable-plus": "^0.6.1",
     "vue-router": "^5.0.7",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },

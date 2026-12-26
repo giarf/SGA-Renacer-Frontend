@@ -1,5 +1,5 @@
 import { authService } from '../auth/authService';
-import type { DestinoTarea, DetalleTarea, EstadoTarea, NuevaTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../types';
+import type { AnclaTarea, DestinoTarea, DetalleTarea, EdicionTarea, EstadoTarea, FiltrosTareas, NuevaTarea, ResponsableTarea, Tarea, TipoVinculoTarea } from '../types';
 import type { AjusteIngresoPayload,
     Acceso,
     MisAccesos,
@@ -381,8 +381,10 @@ export const apiService = {
     quitarAcceso(id: number): Promise<void> {
         return requestJson(`${API_BASE_URL}/accesos/${id}`, { method: 'DELETE' });
     },
-    getTareas(filtros: { estado: string; mias: string; q: string; responsable: string; limite: string; offset: string }, signal?: AbortSignal) {
-        return requestJson<Tarea[]>(`${API_BASE_URL}/tareas?${new URLSearchParams(filtros)}`, { signal });
+    /** La API acepta como máximo 100 tareas por solicitud. */
+    getTareas(consulta: FiltrosTareas & { estado: string; orden: 'reciente' | 'posicion'; limite: number; offset: number }, signal?: AbortSignal) {
+        const parametros = Object.entries(consulta).map(([clave, valor]) => [clave, String(valor)]);
+        return requestJson<Tarea[]>(`${API_BASE_URL}/tareas?${new URLSearchParams(parametros)}`, { signal });
     },
     getTarea(id: number) {
         return requestJson<DetalleTarea>(`${API_BASE_URL}/tareas/${id}`);
@@ -407,10 +409,23 @@ export const apiService = {
             method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ responsableId, version: tarea.version })
         });
     },
-    cambiarEstadoTarea(tarea: Tarea, estado: EstadoTarea) {
-        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}/estado`, {
-            method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ estado, version: tarea.version })
+    editarTarea(tarea: Tarea, datos: EdicionTarea) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}`, {
+            method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...datos, version: tarea.version })
         });
+    },
+    /** Cambia el estado o solo el orden; sin ancla, la tarea queda arriba de la columna. */
+    moverTarea(tarea: Tarea, estado: EstadoTarea, ancla: AnclaTarea = { antesDe: null, despuesDe: null }) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${tarea.id}/mover`, {
+            method: 'PUT', headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ estado, version: tarea.version, antesDe: ancla.antesDe, despuesDe: ancla.despuesDe })
+        });
+    },
+    iniciarTemporizadorTarea(id: number) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${id}/temporizador/iniciar`, { method: 'POST' });
+    },
+    detenerTemporizadorTarea(id: number) {
+        return requestJson<Tarea>(`${API_BASE_URL}/tareas/${id}/temporizador/detener`, { method: 'POST' });
     },
     getCampanas(): Promise<Campana[]> {
         return requestJson(`${API_BASE_URL}/campanas`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });

@@ -1,0 +1,6 @@
+.ficha {
+    display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding: .1rem .4rem;
+    border: 1px solid var(--card-border); border-radius: var(--radius-sm);
+    color: var(--text-muted); font-size: .72rem; font-weight: 500; white-space: nowrap;
+}
+.ficha svg { flex-shrink: 0; }
