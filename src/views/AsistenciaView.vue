@@ -49,6 +49,8 @@ const modalError = ref('');
 const eventForm = ref({ nombre: '', fecha: '', descripcion: '' });
 const columnForm = ref<{ nombre: string; tipo: TipoColumnaAsistencia }>({ nombre: '', tipo: 'boolean' });
 const deletion = ref<{ kind: 'event' | 'column' | 'person'; id: number; eventoId: number; name: string } | null>(null);
+/** Error de la primera carga: se borra solo cuando una consulta posterior funciona. */
+let errorCarga = '';
 let revision = 0;
 let readSequence = 0;
 let searchSequence = 0;
@@ -79,6 +81,8 @@ async function refresh() {
         else eventos.value = data as EventoAsistencia[];
         connected.value = true;
         sinAcceso.value = false;
+        if (errorCarga && error.value === errorCarga) error.value = '';
+        errorCarga = '';
         lastSync.value = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     } catch (e) {
         if (disposed || sequence !== readSequence) return;
@@ -87,7 +91,7 @@ async function refresh() {
         else if (e instanceof ApiError && e.status === 404) {
             detalle.value = null;
             error.value = 'Este evento fue eliminado. Vuelve a los eventos para continuar.';
-        } else if (loading.value) error.value = errorText(e);
+        } else if (loading.value) error.value = errorCarga = errorText(e);
     } finally {
         if (sequence === readSequence && !disposed) { refreshing.value = false; loading.value = false; }
     }
@@ -380,7 +384,7 @@ onBeforeUnmount(() => {
                     <p>Para ver una lista de asistencia, un administrador debe compartir el evento contigo.</p>
                 </template>
             </div>
-            <p v-else-if="!filteredEvents.length" class="empty-state muted">No hay eventos que coincidan con la búsqueda.</p>
+            <p v-else-if="eventos.length && !filteredEvents.length" class="empty-state muted">No hay eventos que coincidan con la búsqueda.</p>
             <div class="events-grid">
                 <article v-for="event in filteredEvents" :key="event.id" class="event-card">
                     <RouterLink :to="`/asistencia/${event.id}`" class="event-link">

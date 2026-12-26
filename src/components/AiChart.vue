@@ -75,7 +75,8 @@ const tipoGrafico = computed(() => {
 const kpi = computed(() => {
     const campo = series.value[0];
     if (!campo) return null;
-    const valor = filas.value.length === 1 ? filas.value[0]?.[campo] : filas.value.reduce((acc, f) => acc + valorNum(f, campo), 0);
+    const sinDato = filas.value.length > 0 && filas.value.every(f => f[campo] == null);
+    const valor = sinDato ? null : filas.value.length === 1 ? filas.value[0]?.[campo] : filas.value.reduce((acc, f) => acc + valorNum(f, campo), 0);
     return { valor: formatear(valor), etiqueta: campo };
 });
 

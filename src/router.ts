@@ -85,8 +85,8 @@ router.beforeEach(async to => {
     // pero solo las secciones compartidas esperan la respuesta.
     const consulta = cargarAccesos();
     if (to.meta.seccion && !esAdmin.value) {
-        await consulta;
-        if (!puedeVerSeccion(to.meta.seccion)) return { path: '/sin-permisos' };
+        const comprobado = await consulta;
+        if (!puedeVerSeccion(to.meta.seccion)) return { path: '/sin-permisos', query: comprobado ? {} : { reintentar: to.fullPath } };
     }
 
     return true;

@@ -1,4 +1,4 @@
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { apiService } from '../api/apiService';
 import type { SeccionCompartida } from '../types';
 import { authService, hasAnyGroup } from './authService';
@@ -13,6 +13,9 @@ export const accesos = reactive({
     campanas: [] as number[]
 });
 
+/** La última consulta falló: no se concede nada, pero tampoco se sabe si falta el permiso. */
+export const accesosSinComprobar = ref(false);
+
 export const puedeVerSeccion = (seccion: SeccionCompartida) => esAdmin.value || accesos.secciones.includes(seccion);
 
 let pendiente: Promise<boolean> | null = null;
@@ -25,10 +28,11 @@ const consultar = async () => {
         const { secciones, eventos, campanas } = await apiService.getMisAccesos();
         if (authService.state.user?.profile.sub !== sub) return false;
         Object.assign(accesos, { secciones, eventos, campanas });
+        accesosSinComprobar.value = false;
         return true;
     } catch {
         // Sin respuesta no se concede ninguna sección; la operación diaria no depende de esto.
-        if (authService.state.user?.profile.sub === sub) limpiar();
+        if (authService.state.user?.profile.sub === sub) { limpiar(); accesosSinComprobar.value = true; }
         return false;
     }
 };
@@ -44,4 +48,4 @@ export const cargarAccesos = (): Promise<boolean> => {
 };
 
 // Al salir o cambiar de usuario no queda nada de la sesión anterior.
-watch(() => authService.state.user?.profile.sub, () => { pendiente = null; limpiar(); }, { flush: 'sync' });
+watch(() => authService.state.user?.profile.sub, () => { pendiente = null; limpiar(); accesosSinComprobar.value = false; }, { flush: 'sync' });

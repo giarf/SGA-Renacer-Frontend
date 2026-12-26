@@ -61,6 +61,12 @@ const igual = (a: unknown, b: unknown) => {
 
 const vacio = (value: Valor) => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 
+/** Compara para ordenar: los valores sin dato van al final en ambos sentidos. */
+const compararOrden = (a: Valor, b: Valor, desc: boolean) => {
+    if (vacio(a) || vacio(b)) return Number(vacio(a)) - Number(vacio(b));
+    return desc ? comparar(b, a) : comparar(a, b);
+};
+
 const cumpleFiltro = (fila: Fila, filtro: Filtro): boolean => {
     const actual = fila[filtro.campo];
     const { op, valor } = filtro;
@@ -182,7 +188,7 @@ export const ejecutarConsulta = (filasOrigen: Fila[], consulta: Consulta): Resul
                 filas.sort((a, b) => comparar(a[nombreAgrupacion(primeraAgrupacion)], b[nombreAgrupacion(primeraAgrupacion)]));
             } else if (agrupar.length) {
                 const metrica = nombreMetrica(metricasEfectivas[0]!);
-                filas.sort((a, b) => comparar(b[metrica], a[metrica]));
+                filas.sort((a, b) => compararOrden(a[metrica], b[metrica], true));
             }
         }
     } else {
@@ -193,7 +199,7 @@ export const ejecutarConsulta = (filasOrigen: Fila[], consulta: Consulta): Resul
     }
 
     (consulta.orden ?? []).slice().reverse().forEach(orden => {
-        filas.sort((a, b) => (orden.dir === 'desc' ? -1 : 1) * comparar(a[orden.campo], b[orden.campo]));
+        filas.sort((a, b) => compararOrden(a[orden.campo], b[orden.campo], orden.dir === 'desc'));
     });
 
     const total = filas.length;

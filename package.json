@@ -12,6 +12,7 @@
     "test:barcode": "node --experimental-strip-types --test tests/barcode.test.mjs",
     "test:campanas": "node --experimental-strip-types --test tests/campanaFiltros.test.mjs",
     "test:vencimiento": "node --experimental-strip-types --test tests/vencimiento.test.mjs",
+    "test:consultas": "node --experimental-strip-types --test tests/queryEngine.test.mjs",
     "preview": "vite preview",
     "start": "node server.mjs"
   },

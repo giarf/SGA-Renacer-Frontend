@@ -1,4 +1,4 @@
-import { accesos, esAdmin } from '../auth/accesos';
+import { accesos, accesosSinComprobar, esAdmin } from '../auth/accesos';
 import { authService } from '../auth/authService';
 import { partesParaModelo, type Adjunto, type ParteAdjunto } from './adjuntos';
 import { construirVista, ejecutarCambio, limpiarCacheCambios, validarCambios, type CambioPropuesto, type Confirmacion } from './aiCambios';
@@ -167,8 +167,8 @@ const HERRAMIENTAS_LOCALES = [
 ];
 
 const rolUsuario = () => {
-    if (esAdmin.value) return 'administrador (puede todo, incluido borrar, anular, administrar cuentas y usuarios, y compartir accesos)';
-    const compartido = [
+    if (esAdmin.value) return 'administrador (puede todo, incluido borrar, anular y administrar cuentas y usuarios)';
+    const compartido = accesosSinComprobar.value ? 'no se pudo comprobar en este momento' : [
         accesos.secciones.length && `secciones ${accesos.secciones.join(', ')}`,
         accesos.eventos.length && `eventos de asistencia con ID ${accesos.eventos.join(', ')}`,
         accesos.campanas.length && `campañas con ID ${accesos.campanas.join(', ')}`
@@ -201,6 +201,7 @@ Archivos adjuntos: el usuario puede adjuntar fotos, PDF, planillas o texto. Lée
 - Si una imagen no se lee bien, dilo y pregunta en vez de adivinar.
 
 Reglas para cambios:
+- Los accesos compartidos no se manejan desde el chat: no propongas compartir, cambiar el vencimiento ni sacar a nadie (/api/accesos). Indica que un administrador lo hace con el botón Compartir del evento, la campaña o la sección.
 - Nunca digas que algo se creó, modificó o eliminó si proponer_cambios no devolvió aprobado=true y ok=true para ese cambio.
 - Usa consultar_api para obtener los IDs reales; nunca inventes IDs. Si hay varias coincidencias posibles, pregunta cuál es antes de proponer.
 - Si falta un dato obligatorio que no puedes deducir, pregúntalo. Las fechas por defecto son hoy.
@@ -283,6 +284,10 @@ const textoPaso = (nombre: string, args: any) => {
     return PASOS_MCP[nombre] ?? 'Trabajando';
 };
 
+// Un KPI usa la columna de su métrica aunque no tenga dato, para mostrar «—» en vez de una tarjeta sin cifra.
+const columnaKpi = ({ agrupar = [], metricas = [] }: Consulta, { columnas }: ResultadoConsulta) =>
+    agrupar.length || metricas.length ? columnas[agrupar.length] : columnas[columnas.length - 1];
+
 const elegirEjes = (resultado: ResultadoConsulta, x?: string, y?: string[]) => {
     const numericas = resultado.columnas.filter(c => resultado.filas.some(f => typeof f[c] === 'number'));
     const ejeX = x && resultado.columnas.includes(x) ? x : resultado.columnas.find(c => !numericas.includes(c));
@@ -336,6 +341,8 @@ const ejecutarHerramienta = async (nombre: string, args: any, callbacks: Callbac
     if (nombre === 'mostrar') {
         const resultado = await ejecutarConsultaSegura(args.consulta as Consulta);
         const ejes = elegirEjes(resultado, args.x, args.y);
+        const kpi = args.tipo === 'kpi' && !ejes.y.length ? columnaKpi(args.consulta, resultado) : undefined;
+        if (kpi) ejes.y = [kpi];
         callbacks.onVisualizacion({
             id: crypto.randomUUID(),
             tipo: args.tipo,

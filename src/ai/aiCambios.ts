@@ -110,8 +110,7 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
     montoTotal: 'Monto total', cuentaDestinoId: 'Cuenta destino', metodoTransferencia: 'Método', propositoEspecifico: 'Propósito', items: 'Ítems',
     cuentaOrigenId: 'Cuenta origen', numeroFacturaBoleta: 'N° factura / boleta', montoNeto: 'Monto neto', montoIva: 'IVA', detalles: 'Detalle',
     tipoEgreso: 'Tipo de egreso', destinoEntidadId: 'Destino', programa: 'Programa', solicitanteId: 'Solicitante', responsableInternoId: 'Responsable interno',
-    tipoTransaccion: 'Tipo', itemCatalogoId: 'Ítem', cantidad: 'Cantidad', precio: 'Precio', precioUnitarioIngreso: 'Precio unitario', version: 'Versión',
-    recursoId: 'Evento o campaña', usuarioId: 'Miembro', venceEn: 'Vence'
+    tipoTransaccion: 'Tipo', itemCatalogoId: 'Ítem', cantidad: 'Cantidad', precio: 'Precio', precioUnitarioIngreso: 'Precio unitario', version: 'Versión'
 };
 const etiquetaCampo = (campo: string) => ETIQUETAS_CAMPO[campo] ?? campo.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 
@@ -164,6 +163,10 @@ export const validarCambios = (cambios: CambioPropuesto[]) => {
     cambios.forEach((c, i) => {
         if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(c?.metodo).toUpperCase())) throw new Error(`Cambio ${i + 1}: el método debe ser POST, PUT, PATCH o DELETE.`);
         if (typeof c.ruta !== 'string' || !c.ruta.startsWith('/api/')) throw new Error(`Cambio ${i + 1}: la ruta debe empezar con /api/.`);
+        // El diálogo Compartir muestra a quién, qué y hasta cuándo; la vista previa del chat no puede asegurarlo.
+        if (c.ruta.split('?')[0]!.split('/').filter(Boolean)[1]?.trim().toLowerCase() === 'accesos') {
+            throw new Error(`Cambio ${i + 1}: los accesos no se comparten, cambian ni sacan desde el chat. Un administrador debe usar el botón Compartir del evento, la campaña o la sección.`);
+        }
         c.metodo = String(c.metodo).toUpperCase() as CambioPropuesto['metodo'];
     });
 };
